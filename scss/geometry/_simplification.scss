@@ -7,11 +7,11 @@
 @use "sass:map";
 @use "../math" as m;
 
-/// Computes perpendicular distance from a 2D point P to the line segment AB.
+/// Computes the shortest distance from a 2D point P to the finite segment AB.
 /// @param {Map} $p - Point (x, y)
 /// @param {Map} $a - Segment start (x, y)
 /// @param {Map} $b - Segment end (x, y)
-/// @return {Number} Perpendicular distance
+/// @return {Number} Distance to the closest point on AB
 @function perpendicular-distance($p, $a, $b) {
   $px: map.get($p, "x"); $py: map.get($p, "y");
   $ax: map.get($a, "x"); $ay: map.get($a, "y");
@@ -19,14 +19,18 @@
 
   $dx: $bx - $ax;
   $dy: $by - $ay;
-  $len-sq: ($dx * $dx) + ($dy * $dy);
+  $length: math.hypot($dx, $dy);
+  $offset-x: $px - $ax;
+  $offset-y: $py - $ay;
 
-  @if $len-sq < m.$EPSILON {
-    @return m.hypot($px - $ax, $py - $ay);
+  @if $length == 0 * $length {
+    @return math.hypot($offset-x, $offset-y);
   }
 
-  $numerator: m.abs(($dy * $px) - ($dx * $py) + ($bx * $ay) - ($by * $ax));
-  @return math.div($numerator, m.sqrt($len-sq));
+  $unit-x: math.div($dx, $length);
+  $unit-y: math.div($dy, $length);
+  $along: math.clamp(0 * $length, $offset-x * $unit-x + $offset-y * $unit-y, $length);
+  @return math.hypot($offset-x - $along * $unit-x, $offset-y - $along * $unit-y);
 }
 
 /// Computes the effective area of the triangle formed by points (p0, p1, p2).
