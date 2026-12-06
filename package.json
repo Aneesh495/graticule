@@ -16,7 +16,8 @@
     "test": "node test/run_all_tests.js",
     "test:sass": "sass test/test_runner.scss --no-source-map",
     "benchmark": "python3 scripts/benchmark_compiler.py",
-    "verify": "bash scripts/verify_all.sh"
+    "verify": "bash scripts/verify_all.sh",
+    "prepack": "npm run build && npm run build:min"
   },
   "keywords": [
     "cartography",
@@ -30,7 +31,7 @@
   ],
   "author": "Aneesh Krishna Parthasarathy",
   "license": "MIT",
-  "devDependencies": {
+  "dependencies": {
     "sass": "^1.83.0"
   }
 }
