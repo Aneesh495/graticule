@@ -93,10 +93,10 @@ function runTests() {
 }
 
 function runProject(args) {
-  const lon = parseFloat(args[0]);
-  const lat = parseFloat(args[1]);
+  const lon = args[0]?.trim() ? Number(args[0]) : NaN;
+  const lat = args[1]?.trim() ? Number(args[1]) : NaN;
 
-  if (isNaN(lon) || isNaN(lat)) {
+  if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
     console.error("Error: Longitude and latitude must be valid numbers.");
     console.log("Example: graticule project -122.4194 37.7749 --proj=mercator");
     process.exit(1);
@@ -107,6 +107,11 @@ function runProject(args) {
     if (arg.startsWith("--proj=")) {
       proj = arg.split("=")[1];
     }
+  }
+
+  if (!/^[a-z][a-z0-9-]*$/.test(proj)) {
+    console.error("Error: Invalid projection identifier.");
+    process.exit(1);
   }
 
   // Compile a small one-shot Sass calculation
@@ -120,27 +125,26 @@ function runProject(args) {
     }
   `;
 
-  const tmpScss = path.join(ROOT_DIR, "tmp_proj.scss");
-  const tmpCss = path.join(ROOT_DIR, "tmp_proj.css");
-  fs.writeFileSync(tmpScss, sassCode, "utf8");
-
   try {
-    execSync(`npx sass ${tmpScss} ${tmpCss} --no-source-map`, { cwd: ROOT_DIR });
-    const output = fs.readFileSync(tmpCss, "utf8");
+    const sass = require("sass");
+    const output = sass.compileString(sassCode, { loadPaths: [ROOT_DIR] }).css;
     const xMatch = output.match(/--x:\s*([^;]+);/);
     const yMatch = output.match(/--y:\s*([^;]+);/);
 
-    const x = xMatch ? parseFloat(xMatch[1].trim()) : 0;
-    const y = yMatch ? parseFloat(yMatch[1].trim()) : 0;
+    const x = xMatch ? parseFloat(xMatch[1].trim()) : NaN;
+    const y = yMatch ? parseFloat(yMatch[1].trim()) : NaN;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      throw new Error("Projection did not return finite coordinates.");
+    }
 
     console.log(JSON.stringify({
       input: { lon, lat },
       projection: proj,
       projected: { x, y }
     }, null, 2));
-  } finally {
-    if (fs.existsSync(tmpScss)) fs.unlinkSync(tmpScss);
-    if (fs.existsSync(tmpCss)) fs.unlinkSync(tmpCss);
+  } catch (err) {
+    console.error("Project failed:", err.message);
+    process.exitCode = 1;
   }
 }
 
