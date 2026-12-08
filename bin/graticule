@@ -221,9 +221,12 @@ function main() {
   }
 
   if (cmd === "serve") {
-    let port = 8080;
-    if (args[1]) {
-      port = parseInt(args[1], 10);
+    const argument = args[1] ?? "8080";
+    const port = /^\d+$/.test(argument) ? Number(argument) : NaN;
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      console.error("Port must be an integer from 1 to 65535.");
+      process.exitCode = 2;
+      return;
     }
     startServer(port);
     return;
