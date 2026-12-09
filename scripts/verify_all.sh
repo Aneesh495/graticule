@@ -43,6 +43,12 @@ echo -e "${COLOR_GREEN}✓ Geodetic precision benchmarks verified.${COLOR_RESET}
 echo -e "${COLOR_BOLD}[5/6] Verifying Graticule CLI executable...${COLOR_RESET}"
 ./bin/graticule list-projections > /dev/null
 ./bin/graticule project 0 45 --proj=mercator > /dev/null
+./bin/graticule project 0 45 --proj=plate-carree > /dev/null
+if invalid_output="$(./bin/graticule project 2 45 --proj=not-a-real-projection 2>&1)"; then
+  echo "Unknown projection silently succeeded."
+  exit 1
+fi
+grep -q 'Unknown projection: not-a-real-projection' <<< "$invalid_output"
 echo -e "${COLOR_GREEN}✓ CLI executable verified.${COLOR_RESET}\n"
 
 # Step 6: Production Build Verification
