@@ -118,6 +118,9 @@ function runProject(args) {
   const sassCode = `
     @use "sass:map";
     @use "scss/projections" as p;
+    @if not p.is-supported-projection("${proj}") {
+      @error "Unknown projection: ${proj}";
+    }
     $pt: p.project-point(${lon}, ${lat}, "${proj}");
     .projection-output {
       --x: #{map.get($pt, "x")};
