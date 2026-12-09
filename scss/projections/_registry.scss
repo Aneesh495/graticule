@@ -257,6 +257,13 @@ $_PROJECTION_METADATA: (
   @return cyl.project-equirectangular($lon, $lat, $lon0, $std-lat);
 }
 
+/// Whether a projection has a registered name or a dispatched alias.
+@function is-supported-projection($projection) {
+  @return map.has-key($_PROJECTION_METADATA, $projection) or
+    $projection == "plate-carree" or $projection == "lcc" or
+    $projection == "lambert-azimuthal-equal-area" or $projection == "winkel-3";
+}
+
 /// Retrieves metadata properties for a named projection.
 @function get-projection-meta($projection) {
   @if map.has-key($_PROJECTION_METADATA, $projection) {
