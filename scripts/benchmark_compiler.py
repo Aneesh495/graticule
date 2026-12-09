@@ -89,7 +89,6 @@ def benchmark_projections():
     print("-" * 65)
 
     results = []
-    tmp_scss = os.path.join(ROOT_DIR, ".tmp_proj_bench.scss")
 
     for name, proj_id in PROJECTION_BENCHMARKS:
         # Generate 100 test coordinates spread over world grid
@@ -107,12 +106,10 @@ def benchmark_projections():
           --points-count: #{{list.length($results)}};
         }}
         """
-        with open(tmp_scss, "w", encoding="utf-8") as f:
-            f.write(scss_content)
-
         start = time.perf_counter()
         proc = subprocess.run(
-            [SASS_BIN, "--no-source-map", tmp_scss],
+            [SASS_BIN, "--no-source-map", "--stdin", "--load-path", ROOT_DIR],
+            input=scss_content.encode("utf-8"),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             cwd=ROOT_DIR,
@@ -131,9 +128,6 @@ def benchmark_projections():
             "points_per_sec": rate,
         })
         print(f"{name:<35} {elapsed_ms:>8.2f} ms     {rate:>10.1f}")
-
-    if os.path.exists(tmp_scss):
-        os.remove(tmp_scss)
 
     print("-" * 65)
     return results
