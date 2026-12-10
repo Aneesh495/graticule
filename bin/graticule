@@ -32,7 +32,6 @@ COMMANDS:
 
 OPTIONS:
   --proj=<name>          Projection identifier (default: equirectangular)
-  --out=<path>           Output file destination
   --port=<number>        Port for showroom server (default: 8080)
 `);
 }
@@ -224,7 +223,12 @@ function main() {
   }
 
   if (cmd === "serve") {
-    const argument = args[1] ?? "8080";
+    if (args.length > 2) {
+      console.error("Pass one port as serve <port> or serve --port=<port>.");
+      process.exitCode = 2;
+      return;
+    }
+    const argument = (args[1] ?? "8080").replace(/^--port=/, "");
     const port = /^\d+$/.test(argument) ? Number(argument) : NaN;
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       console.error("Port must be an integer from 1 to 65535.");
