@@ -41,6 +41,7 @@ echo -e "${COLOR_GREEN}✓ Geodetic precision benchmarks verified.${COLOR_RESET}
 
 # Step 5: CLI Executable Verification
 echo -e "${COLOR_BOLD}[5/6] Verifying Graticule CLI executable...${COLOR_RESET}"
+node --test test/integration/showroom-query.test.js
 ./bin/graticule list-projections > /dev/null
 ./bin/graticule project 0 45 --proj=mercator > /dev/null
 ./bin/graticule project 0 45 --proj=plate-carree > /dev/null

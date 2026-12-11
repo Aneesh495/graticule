@@ -162,7 +162,8 @@ function startServer(port = 8080) {
   const showroomDir = path.join(ROOT_DIR, "showroom");
 
   const server = http.createServer((req, res) => {
-    let filePath = path.join(showroomDir, req.url === "/" ? "index.html" : req.url);
+    const requestPath = req.url.split("?", 1)[0];
+    const filePath = path.join(showroomDir, requestPath === "/" ? "index.html" : requestPath);
     const ext = path.extname(filePath);
     const contentType = mimeTypes[ext] || "text/plain";
 
