@@ -51,3 +51,48 @@ test('showroom and stylesheet URLs allow normal query strings', { timeout: 12000
     await exit;
   }
 });
+
+test('a delayed earlier projection cannot replace the newly selected map', async () => {
+  const { readFileSync } = require('node:fs');
+  const vm = require('node:vm');
+  const { setImmediate } = require('node:timers/promises');
+  const nodes = new Map();
+  function element() {
+    return {
+      dataset: {}, children: [], listeners: {}, innerHTML: '', textContent: '',
+      classList: { add() {}, remove() {} },
+      appendChild(node) { this.children.push(node); },
+      addEventListener(name, handler) { this.listeners[name] = handler; },
+      querySelector() { return null; },
+    };
+  }
+  for (const id of ['hero-canvas', 'active-proj-title', 'gallery-grid']) nodes.set(id, element());
+  const gallery = nodes.get('gallery-grid');
+  const canvas = nodes.get('hero-canvas');
+  let start, finishFirst;
+  const first = new Promise(resolve => { finishFirst = resolve; });
+  const maps = [
+    { id: 'first', name: 'First', family: 'Cylindrical', file: 'first.svg' },
+    { id: 'last', name: 'Last', family: 'Conic', file: 'last.svg' },
+  ];
+  vm.runInNewContext(readFileSync(path.join(root, 'showroom/viewer.js'), 'utf8'), {
+    document: {
+      getElementById: id => nodes.get(id),
+      createElement: element,
+      querySelectorAll: () => gallery.children,
+      addEventListener: (_name, handler) => { start = handler; },
+    },
+    fetch: async url => url.endsWith('index.json') ? { json: async () => maps }
+      : { text: () => url === 'first.svg' ? first : Promise.resolve('<svg id="last"/>') },
+  });
+  start();
+  await setImmediate();
+  gallery.children[1].listeners.click();
+  await setImmediate();
+  assert.equal(nodes.get('active-proj-title').textContent, 'Last');
+  assert.equal(canvas.innerHTML, '<svg id="last"/>');
+
+  finishFirst('<svg id="first"/>');
+  await setImmediate();
+  assert.equal(canvas.innerHTML, '<svg id="last"/>');
+});

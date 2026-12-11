@@ -8,6 +8,7 @@
   'use strict';
 
   let currentProjection = null;
+  let selectionVersion = 0;
   let projectionsManifest = [];
   const activeLayers = {
     wireframe: true,
@@ -85,6 +86,7 @@
     if (!proj) return;
 
     currentProjection = projId;
+    const version = ++selectionVersion;
 
     // Update active card class
     document.querySelectorAll('.proj-card').forEach((card) => {
@@ -104,12 +106,14 @@
     try {
       const res = await fetch(proj.file);
       const svgText = await res.text();
+      if (version !== selectionVersion) return;
       elements.heroCanvas.innerHTML = svgText;
 
       applyLayerVisibility();
       bindCoordinateTracking();
       appendLog(`Active projection: ${proj.name} (${proj.family})`);
     } catch (err) {
+      if (version !== selectionVersion) return;
       appendLog(`Error loading SVG for ${proj.id}: ${err.message}`);
     }
   }
