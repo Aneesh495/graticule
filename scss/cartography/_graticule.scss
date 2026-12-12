@@ -74,10 +74,8 @@
 /// @return {List} Projected list of vec2 points
 @function project-polyline($line, $projection: "equirectangular", $options: ()) {
   $projected: ();
-  $len: list.length($line);
 
-  @for $i from 1 through $len {
-    $pt: list.nth($line, $i);
+  @each $pt in $line {
     $lon: map.get($pt, "lon");
     $lat: map.get($pt, "lat");
 
