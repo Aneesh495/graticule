@@ -176,6 +176,20 @@ function checkProjectionFlag() {
   assert.equal(JSON.parse(good.stdout).projection, 'mercator');
 }
 
+function checkVisibility() {
+  const project = (longitude, projection) => {
+    const result = spawnSync(process.execPath,
+      ['bin/graticule', 'project', longitude, '10', `--proj=${projection}`],
+      { cwd: ROOT_DIR, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout).projected;
+  };
+  assert.equal(project('20', 'orthographic').visible, true);
+  assert.equal(project('150', 'orthographic').visible, false);
+  assert.equal(Object.hasOwn(project('20', 'mercator'), 'visible'), false);
+}
+
 checkProjectionFlag();
 checkLatitudeDomain();
+checkVisibility();
 runBenchmarks();
