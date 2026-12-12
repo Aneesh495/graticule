@@ -107,11 +107,12 @@ function runProject(args) {
   }
 
   let proj = "equirectangular";
-  for (const arg of args) {
-    if (arg.startsWith("--proj=")) {
-      proj = arg.split("=")[1];
-    }
+  const options = args.slice(2);
+  if (options.length > 1 || (options.length === 1 && !options[0].startsWith("--proj="))) {
+    console.error("Error: Pass at most one projection option as --proj=<name>.");
+    process.exit(1);
   }
+  if (options.length === 1) proj = options[0].slice("--proj=".length);
 
   if (!/^[a-z][a-z0-9-]*$/.test(proj)) {
     console.error("Error: Invalid projection identifier.");
