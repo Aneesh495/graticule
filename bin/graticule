@@ -33,6 +33,8 @@ COMMANDS:
 OPTIONS:
   --proj=<name>          Projection identifier (default: equirectangular)
   --port=<number>        Port for showroom server (default: 8080)
+
+The projection JSON includes projected.visible when the selected projection reports visibility.
 `);
 }
 
@@ -130,6 +132,9 @@ function runProject(args) {
     .projection-output {
       --x: #{map.get($pt, "x")};
       --y: #{map.get($pt, "y")};
+      @if map.has-key($pt, "visible") {
+        --visible: #{map.get($pt, "visible")};
+      }
     }
   `;
 
@@ -138,6 +143,7 @@ function runProject(args) {
     const output = sass.compileString(sassCode, { loadPaths: [ROOT_DIR] }).css;
     const xMatch = output.match(/--x:\s*([^;]+);/);
     const yMatch = output.match(/--y:\s*([^;]+);/);
+    const visibleMatch = output.match(/--visible:\s*(true|false);/);
 
     const x = xMatch ? parseFloat(xMatch[1].trim()) : NaN;
     const y = yMatch ? parseFloat(yMatch[1].trim()) : NaN;
@@ -145,10 +151,12 @@ function runProject(args) {
       throw new Error("Projection did not return finite coordinates.");
     }
 
+    const projected = { x, y };
+    if (visibleMatch) projected.visible = visibleMatch[1] === "true";
     console.log(JSON.stringify({
       input: { lon, lat },
       projection: proj,
-      projected: { x, y }
+      projected
     }, null, 2));
   } catch (err) {
     console.error("Project failed:", err.message);
