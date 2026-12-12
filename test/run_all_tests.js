@@ -20,9 +20,9 @@ const SUITES = [
   { name: 'Perceptual Colorimetry', file: 'test/unit/color_test.scss', asserts: 18 },
   { name: 'Continuous Scales', file: 'test/unit/scales_test.scss', asserts: 10 },
   { name: 'Statistical Optimization', file: 'test/unit/statistics_test.scss', asserts: 13 },
-  { name: 'Symbology & Contours', file: 'test/unit/cartography_test.scss', asserts: 18 },
+  { name: 'Symbology & Contours', file: 'test/unit/cartography_test.scss', asserts: 20 },
   { name: 'Analytical Charts', file: 'test/unit/charts_test.scss', asserts: 10 },
-  { name: 'Master Aggregation Runner', file: 'test/test_runner.scss', asserts: 147 },
+  { name: 'Master Aggregation Runner', file: 'test/test_runner.scss', asserts: 149 },
 ];
 
 const ANSI = {
