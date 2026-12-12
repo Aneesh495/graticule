@@ -8,7 +8,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execSync, spawnSync } = require('child_process');
+const assert = require('node:assert/strict');
 
 const SASS_BIN = path.join(__dirname, '..', '..', 'node_modules', '.bin', 'sass');
 const ROOT_DIR = path.join(__dirname, '..', '..');
@@ -143,4 +144,22 @@ function runBenchmarks() {
   if (failed > 0) process.exit(1);
 }
 
+function checkLatitudeDomain() {
+  const project = lat => spawnSync(process.execPath, ['bin/graticule', 'project', '0', lat], {
+    cwd: ROOT_DIR, encoding: 'utf8',
+  });
+  for (const latitude of ['90.01', '-90.01']) {
+    const result = project(latitude);
+    assert.equal(result.status, 1, 'Out-of-range latitude returned a successful projection: ' + latitude);
+    assert.match(result.stderr, /Latitude must be between -90 and 90 degrees/);
+    assert.equal(result.stdout, '');
+  }
+  for (const latitude of ['-90', '0', '90']) {
+    const result = project(latitude);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).input.lat, Number(latitude));
+  }
+}
+
+checkLatitudeDomain();
 runBenchmarks();
