@@ -161,5 +161,21 @@ function checkLatitudeDomain() {
   }
 }
 
+function checkProjectionFlag() {
+  const project = (...flags) => spawnSync(process.execPath, ['bin/graticule', 'project', '0', '0', ...flags], {
+    cwd: ROOT_DIR, encoding: 'utf8',
+  });
+  for (const flags of [['--projection=mercator'], ['--proj=mercator=typo'], ['--proj=mercator', '--proj=robinson']]) {
+    const result = project(...flags);
+    assert.notEqual(result.status, 0, 'Unexpectedly accepted ' + flags.join(' '));
+    assert.match(result.stderr, /projection option|projection identifier/);
+    assert.equal(result.stdout, '');
+  }
+  const good = project('--proj=mercator');
+  assert.equal(good.status, 0, good.stderr);
+  assert.equal(JSON.parse(good.stdout).projection, 'mercator');
+}
+
+checkProjectionFlag();
 checkLatitudeDomain();
 runBenchmarks();
