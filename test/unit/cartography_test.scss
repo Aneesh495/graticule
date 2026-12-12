@@ -30,6 +30,9 @@ $meridians: map.get($grid, "meridians");
 @include assert-equal("Meridians count for 30 deg step", list.length($meridians), 13, 0);
 
 // Projected graticule polylines
+@include assert-equal("Empty geographic polyline stays empty", list.length(c.project-polyline(())), 0, 0);
+$single: (("lon": 0, "lat": 0),);
+@include assert-equal("Single geographic sample stays a single vertex", list.length(c.project-polyline($single)), 1, 0);
 $proj-grid: c.project-graticule("robinson", 30, 10);
 $proj-pars: map.get($proj-grid, "parallels");
 @include assert-true("Projected parallels non-empty", list.length($proj-pars) > 0);
@@ -89,5 +92,5 @@ $r-mid: sym.flannery-radius(50, 0, 100, 5, 50);
 
 .cartography-tests-passed {
   --status: "pass";
-  --total-asserts: 18;
+  --total-asserts: 20;
 }
