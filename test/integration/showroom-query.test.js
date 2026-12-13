@@ -105,7 +105,7 @@ test('installed CLI runs all Sass suites with a hoisted dependency', t => {
   const modules = path.join(consumer, 'node_modules');
   const installed = path.join(modules, 'graticule');
   fs.mkdirSync(installed, { recursive: true });
-  for (const entry of ['bin', 'scss', 'test']) {
+  for (const entry of ['bin', 'scss', 'test', 'package.json']) {
     fs.cpSync(path.join(root, entry), path.join(installed, entry), { recursive: true });
   }
   // Dependency layout after npm hoists Sass to the consuming application.
@@ -118,4 +118,26 @@ test('installed CLI runs all Sass suites with a hoisted dependency', t => {
   assert.ifError(run.error);
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout.replace(/\x1b\[[0-9;]*m/g, ''), /[1-9]\d* passed, 0 failed/);
+});
+
+test('version and help use the installed package manifest', () => {
+  const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'graticule-version-'));
+  try {
+    const bin = path.join(stage, 'bin');
+    fs.mkdirSync(bin);
+    fs.copyFileSync(path.join(root, 'bin', 'graticule'), path.join(bin, 'graticule'));
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+    manifest.version = '3.2.1-rc.4';
+    fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify(manifest));
+    const check = (flag) => {
+      const result = spawnSync(process.execPath, [path.join(bin, 'graticule'), flag],
+        { cwd: os.tmpdir(), encoding: 'utf8' });
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout;
+    };
+    assert.equal(check('--version').trim(), 'Graticule v3.2.1-rc.4');
+    assert.match(check('--help'), /Graticule CLI v3\.2\.1-rc\.4\b/);
+  } finally {
+    fs.rmSync(stage, { recursive: true, force: true });
+  }
 });

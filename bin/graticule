@@ -10,7 +10,7 @@ const path = require("path");
 const http = require("http");
 const { execSync } = require("child_process");
 
-const VERSION = "1.0.0";
+const { version: VERSION } = require("../package.json");
 const ROOT_DIR = path.resolve(__dirname, "..");
 
 function printUsage() {

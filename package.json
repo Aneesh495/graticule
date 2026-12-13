@@ -1,6 +1,6 @@
 {
   "name": "graticule",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A declarative compile-time cartographic projection, geospatial symbolizer, and analytical vector information graphics engine in pure Sass.",
   "main": "dist/graticule.css",
   "bin": {
