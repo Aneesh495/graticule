@@ -1,5 +1,7 @@
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
 const { once } = require('node:events');
 const { createServer } = require('node:net');
 const path = require('node:path');
@@ -95,4 +97,25 @@ test('a delayed earlier projection cannot replace the newly selected map', async
   finishFirst('<svg id="first"/>');
   await setImmediate();
   assert.equal(canvas.innerHTML, '<svg id="last"/>');
+});
+
+test('installed CLI runs all Sass suites with a hoisted dependency', t => {
+  const consumer = fs.mkdtempSync(path.join(os.tmpdir(), 'graticule-consumer-'));
+  t.after(() => fs.rmSync(consumer, { recursive: true, force: true }));
+  const modules = path.join(consumer, 'node_modules');
+  const installed = path.join(modules, 'graticule');
+  fs.mkdirSync(installed, { recursive: true });
+  for (const entry of ['bin', 'scss', 'test']) {
+    fs.cpSync(path.join(root, entry), path.join(installed, entry), { recursive: true });
+  }
+  // Dependency layout after npm hoists Sass to the consuming application.
+  fs.symlinkSync(path.dirname(require.resolve('sass')), path.join(modules, 'sass'), 'junction');
+  assert.equal(fs.existsSync(path.join(installed, 'node_modules')), false);
+
+  const run = spawnSync(process.execPath, [path.join(installed, 'bin', 'graticule'), 'test'], {
+    cwd: consumer, encoding: 'utf8', timeout: 20000,
+  });
+  assert.ifError(run.error);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout.replace(/\x1b\[[0-9;]*m/g, ''), /[1-9]\d* passed, 0 failed/);
 });
