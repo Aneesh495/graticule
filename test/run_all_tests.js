@@ -6,11 +6,8 @@
  * using Dart Sass, reporting microsecond precision timings and verification states.
  */
 
-const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
-
-const SASS_BIN = path.join(__dirname, '..', 'node_modules', '.bin', 'sass');
+const sass = require('sass');
 const ROOT_DIR = path.join(__dirname, '..');
 
 const SUITES = [
@@ -44,8 +41,7 @@ function runSuite(suite) {
   const fullPath = path.join(ROOT_DIR, suite.file);
   const start = performance.now();
   try {
-    const cmd = `"${SASS_BIN}" --no-source-map "${fullPath}"`;
-    const stdout = execSync(cmd, { cwd: ROOT_DIR, stdio: ['ignore', 'pipe', 'pipe'] });
+    const { css } = sass.compile(fullPath, { sourceMap: false });
     const elapsed = performance.now() - start;
     return {
       name: suite.name,
@@ -53,7 +49,7 @@ function runSuite(suite) {
       asserts: suite.asserts,
       elapsed,
       passed: true,
-      outputSize: stdout.length,
+      outputSize: Buffer.byteLength(css),
     };
   } catch (err) {
     const elapsed = performance.now() - start;
@@ -63,7 +59,7 @@ function runSuite(suite) {
       asserts: suite.asserts,
       elapsed,
       passed: false,
-      error: err.stderr ? err.stderr.toString() : err.message,
+      error: err.message,
     };
   }
 }
