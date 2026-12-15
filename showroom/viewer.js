@@ -59,18 +59,20 @@
     elements.galleryGrid.innerHTML = '';
 
     projectionsManifest.forEach((p) => {
-      const card = document.createElement('div');
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.setAttribute('aria-pressed', String(currentProjection === p.id));
       card.className = `proj-card ${currentProjection === p.id ? 'active' : ''}`;
       card.dataset.id = p.id;
 
       card.innerHTML = `
-        <div class="card-preview">
-          <img src="${p.file}" alt="${p.name}" loading="lazy" />
-        </div>
-        <div class="card-info">
+        <span class="card-preview">
+          <img src="${p.file}" alt="" loading="lazy" />
+        </span>
+        <span class="card-info">
           <span class="card-name">${p.name}</span>
           <span class="card-family">${p.family}</span>
-        </div>
+        </span>
       `;
 
       card.addEventListener('click', () => {
@@ -90,7 +92,9 @@
 
     // Update active card class
     document.querySelectorAll('.proj-card').forEach((card) => {
-      if (card.dataset.id === projId) {
+      const selected = card.dataset.id === projId;
+      card.setAttribute('aria-pressed', String(selected));
+      if (selected) {
         card.classList.add('active');
       } else {
         card.classList.remove('active');

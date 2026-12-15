@@ -274,6 +274,14 @@ body {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    align-items: stretch;
+    font: inherit;
+    text-align: start;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-cyan);
+      outline-offset: 2px;
+    }
 
     &:hover {
       border-color: var(--accent-cyan);
