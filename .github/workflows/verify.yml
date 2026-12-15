@@ -16,3 +16,5 @@ jobs:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
       - run: npm run verify
+      - name: Exercise showroom keyboard controls in Chrome
+        run: CHROME_BIN="$(command -v google-chrome)" node --test test/integration/showroom-keyboard.browser.js

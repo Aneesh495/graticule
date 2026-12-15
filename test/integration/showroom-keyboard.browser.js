@@ -1,0 +1,60 @@
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const { createServer } = require('node:net');
+const path = require('node:path');
+const { test } = require('node:test');
+const { chromium } = require('playwright-core');
+
+test('keyboard users can reach and select projections in the showroom', { timeout: 25_000 }, async (t) => {
+  const probe = createServer();
+  probe.listen(0, '127.0.0.1');
+  await once(probe, 'listening');
+  const { port } = probe.address();
+  await new Promise(resolve => probe.close(resolve));
+
+  const child = spawn(process.execPath, ['bin/graticule', 'serve', String(port)], {
+    cwd: path.resolve(__dirname, '../..'),
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const childExit = once(child, 'exit');
+  t.after(async () => { child.kill(); await childExit; });
+  const started = new Promise((resolve, reject) => {
+    let output = '';
+    child.stdout.on('data', chunk => {
+      output += chunk;
+      if (output.includes('Showroom server running')) resolve();
+    });
+    child.once('error', reject);
+    child.once('exit', code => reject(new Error('Showroom exited early: ' + code)));
+  });
+  await started;
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_BIN || 'google-chrome',
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto('http://127.0.0.1:' + port);
+  const cards = page.locator('.proj-card');
+  await cards.first().waitFor();
+  assert.ok(await cards.count() > 1);
+  for (let attempt = 0; attempt < 45; attempt++) {
+    await page.keyboard.press('Tab');
+    if (await cards.first().evaluate(el => document.activeElement === el)) break;
+  }
+  const first = cards.nth(0);
+  const second = cards.nth(1);
+  assert.equal(await first.evaluate(el => document.activeElement === el), true, 'first projection reachable with Tab');
+  assert.equal(await first.getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Tab');
+  assert.equal(await second.evaluate(el => document.activeElement === el), true, 'second projection reachable with Tab');
+  assert.equal(await second.evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
+  await page.keyboard.press('Enter');
+  assert.equal(await second.getAttribute('aria-pressed'), 'true');
+  assert.equal(await first.getAttribute('aria-pressed'), 'false');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Space');
+  assert.equal(await first.getAttribute('aria-pressed'), 'true');
+  assert.equal(await second.getAttribute('aria-pressed'), 'false');
+  await page.locator('#hero-canvas svg').waitFor();
+});

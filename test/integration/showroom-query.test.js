@@ -59,13 +59,14 @@ test('a delayed earlier projection cannot replace the newly selected map', async
   const vm = require('node:vm');
   const { setImmediate } = require('node:timers/promises');
   const nodes = new Map();
-  function element() {
+  function element(tagName) {
     return {
-      dataset: {}, children: [], listeners: {}, innerHTML: '', textContent: '',
+      tagName, dataset: {}, children: [], listeners: {}, innerHTML: '', textContent: '',
       classList: { add() {}, remove() {} },
       appendChild(node) { this.children.push(node); },
       addEventListener(name, handler) { this.listeners[name] = handler; },
       querySelector() { return null; },
+      setAttribute(name, value) { if (name === 'aria-pressed') this.pressed = value; },
     };
   }
   for (const id of ['hero-canvas', 'active-proj-title', 'gallery-grid']) nodes.set(id, element());
@@ -89,7 +90,15 @@ test('a delayed earlier projection cannot replace the newly selected map', async
   });
   start();
   await setImmediate();
+  for (const card of gallery.children) {
+    assert.equal(card.tagName, 'button', 'projection cards must be native keyboard controls');
+    assert.equal(card.type, 'button');
+  }
+  assert.equal(gallery.children[0].pressed, 'true');
+  assert.equal(gallery.children[1].pressed, 'false');
   gallery.children[1].listeners.click();
+  assert.equal(gallery.children[0].pressed, 'false');
+  assert.equal(gallery.children[1].pressed, 'true');
   await setImmediate();
   assert.equal(nodes.get('active-proj-title').textContent, 'Last');
   assert.equal(canvas.innerHTML, '<svg id="last"/>');
