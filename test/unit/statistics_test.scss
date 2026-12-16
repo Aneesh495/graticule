@@ -47,6 +47,14 @@ $outliers: map.get($summary, "outliers");
 @include assert-equal("Outlier count", list.length($outliers), 1, 0);
 @include assert-equal("Detected outlier value", list.nth($outliers, 1), 100, 0.0001);
 
+$low-outlier: st.five-number-summary((12, 0, 11, 10));
+@include assert-equal("Lower whisker uses the first inlier", map.get($low-outlier, "whisker-low"), 10, 0);
+@include assert-equal("Lower quartile is still interpolated", map.get($low-outlier, "q1"), 7.5, 0);
+$high-outlier: st.five-number-summary((-12, 0, -11, -10));
+@include assert-equal("Upper whisker uses the last inlier", map.get($high-outlier, "whisker-high"), -10, 0);
+$constant: st.five-number-summary((8, 8));
+@include assert-equal("Identical observations retain a whisker", map.get($constant, "whisker-low"), 8, 0);
+
 // 4. Kernel Density Estimation (KDE)
 $sample-data: (0, 0, 0, 1, 1, 2);
 $kde-val-center: st.kde-eval($sample-data, 0, 0.5, "gaussian");
@@ -56,5 +64,5 @@ $kde-val-tail: st.kde-eval($sample-data, 10, 0.5, "gaussian");
 
 .statistics-tests-passed {
   --status: "pass";
-  --total-asserts: 13;
+  --total-asserts: 17;
 }
