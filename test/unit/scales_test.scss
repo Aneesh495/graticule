@@ -29,6 +29,11 @@ $lin-clamp: s.scale-linear((0, 100), (0, 1000), true);
 @include assert-equal("Linear scale clamp upper", s.scale-apply($lin-clamp, 150), 1000, 0.0001);
 @include assert-equal("Linear scale clamp lower", s.scale-apply($lin-clamp, -50), 0, 0.0001);
 
+$descending: s.scale-linear((100, 0), (0, 1000), true);
+@include assert-equal("Descending domain preserves midpoint", s.scale-apply($descending, 50), 500);
+@include assert-equal("Descending domain clamps above first endpoint", s.scale-apply($descending, 150), 0);
+@include assert-equal("Descending domain clamps below second endpoint", s.scale-apply($descending, -50), 1000);
+
 // 2. Logarithmic Scale
 $log: s.scale-logarithmic((1, 100), (0, 1), 10);
 @include assert-equal("Log scale apply 10 (midpoint in log10)", s.scale-log-apply($log, 10), 0.5, 0.0001);
@@ -49,5 +54,5 @@ $step: map.get($ticks-info, "step");
 
 .scales-tests-passed {
   --status: "pass";
-  --total-asserts: 10;
+  --total-asserts: 13;
 }
