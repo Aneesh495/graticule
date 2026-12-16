@@ -35,7 +35,7 @@
 
   $v: $val;
   @if $clamp-enabled {
-    $v: m.clamp($val, $d-min, $d-max);
+    $v: m.clamp($val, math.min($d-min, $d-max), math.max($d-min, $d-max));
   }
 
   @return m.map-range($v, $d-min, $d-max, $r-min, $r-max);
