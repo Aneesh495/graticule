@@ -8,7 +8,7 @@
 
 @mixin assert-equal($test-name, $actual, $expected, $tolerance: 0.0001) {
   $diff: m.abs($actual - $expected);
-  @if $diff > $tolerance {
+  @if not ($diff <= $tolerance) {
     @error "ASSERTION FAILED: [#{$test-name}] Expected #{$expected}, got #{$actual} (delta: #{$diff} > tolerance #{$tolerance})";
   }
 }
@@ -62,6 +62,14 @@ $moll-inv: p.invert-mollweide($moll-pt);
 @include assert-equal("Mollweide round-trip lon", map.get($moll-inv, "lon"), 90, 0.01);
 @include assert-equal("Mollweide round-trip lat", map.get($moll-inv, "lat"), 45, 0.01);
 
+// The poles are independent of longitude; Newton's denominator is zero there.
+$moll-north: p.project-point(135, 90, "mollweide");
+$moll-south: p.project-point(-80, -90, "mollweide");
+@include assert-equal("Mollweide north pole X", map.get($moll-north, "x"), 0, 0.000000001);
+@include assert-equal("Mollweide north pole Y", map.get($moll-north, "y"), m.$SQRT2, 0.000000001);
+@include assert-equal("Mollweide south pole X", map.get($moll-south, "x"), 0, 0.000000001);
+@include assert-equal("Mollweide south pole Y", map.get($moll-south, "y"), -1 * m.$SQRT2, 0.000000001);
+
 // 7. Sinusoidal Round-Trip
 $sin-pt: p.project-sinusoidal(-45, 60);
 $sin-inv: p.invert-sinusoidal($sin-pt);
@@ -96,5 +104,5 @@ $wintri-pt: p.project-point(120, 50, "winkel-tripel");
 
 .projections-tests-passed {
   --status: "pass";
-  --total-asserts: 21;
+  --total-asserts: 25;
 }

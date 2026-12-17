@@ -45,6 +45,8 @@ node --test test/integration/showroom-query.test.js test/integration/serve-port.
 ./bin/graticule list-projections > /dev/null
 ./bin/graticule project 0 45 --proj=mercator > /dev/null
 ./bin/graticule project 0 45 --proj=plate-carree > /dev/null
+./bin/graticule project 135 90 --proj=mollweide > /dev/null
+./bin/graticule project -80 -90 --proj=mollweide > /dev/null
 if invalid_output="$(./bin/graticule project 2 45 --proj=not-a-real-projection 2>&1)"; then
   echo "Unknown projection silently succeeded."
   exit 1

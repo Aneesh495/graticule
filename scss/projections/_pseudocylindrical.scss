@@ -75,7 +75,12 @@ $_ROBINSON_TABLE: (
 /// @return {Map} Projected Cartesian point vec2 (x, y)
 @function project-mollweide($lon, $lat, $lon0: 0) {
   $lambda: m.deg-to-rad($lon - $lon0);
-  $phi: m.deg-to-rad(m.clamp-lat($lat));
+  $clamped-lat: m.clamp-lat($lat);
+  // The two analytic endpoints have a zero Newton derivative.
+  @if m.abs($clamped-lat) == 90 {
+    @return m.vec2(0, m.sign($clamped-lat) * m.$SQRT2);
+  }
+  $phi: m.deg-to-rad($clamped-lat);
 
   // Newton-Raphson solve for eccentric angle theta
   $pi-sin-phi: m.$PI * m.sin($phi);
