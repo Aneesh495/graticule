@@ -12,7 +12,7 @@ const ROOT_DIR = path.join(__dirname, '..');
 
 const SUITES = [
   { name: 'Mathematical Kernel', file: 'test/unit/math_test.scss', asserts: 48 },
-  { name: 'Geodesy & Geometry', file: 'test/unit/geometry_test.scss', asserts: 21 },
+  { name: 'Geodesy & Geometry', file: 'test/unit/geometry_test.scss', asserts: 26 },
   { name: 'Cartographic Projections', file: 'test/unit/projections_test.scss', asserts: 25 },
   { name: 'Perceptual Colorimetry', file: 'test/unit/color_test.scss', asserts: 18 },
   { name: 'Continuous Scales', file: 'test/unit/scales_test.scss', asserts: 13 },
