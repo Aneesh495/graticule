@@ -87,12 +87,22 @@
 /// @param {List} $points - List of vec2 points
 /// @return {List} Minimal convex hull vertices in counter-clockwise order
 @function convex-hull-2d($points) {
-  $len: list.length($points);
-  @if $len <= 2 {
+  @if list.length($points) <= 1 {
     @return $points;
   }
 
-  $sorted: sort-points($points);
+  // Equal coordinates are adjacent after sorting. Remove repeats before
+  // building either chain so a coincident cloud has just one vertex.
+  $sorted: ();
+  @each $p in sort-points($points) {
+    @if list.length($sorted) == 0 or point-less-than(list.nth($sorted, -1), $p) {
+      $sorted: list.append($sorted, $p);
+    }
+  }
+  $len: list.length($sorted);
+  @if $len <= 2 {
+    @return $sorted;
+  }
 
   // Build lower hull
   $lower: ();
