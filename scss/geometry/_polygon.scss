@@ -107,6 +107,9 @@
 @function polygon-reverse($points) {
   $rev: ();
   $n: list.length($points);
+  @if $n <= 1 {
+    @return $points;
+  }
   @for $i from $n through 1 {
     $rev: list.append($rev, list.nth($points, $i));
   }
@@ -133,6 +136,9 @@
   $px: map.get($point, "x");
   $py: map.get($point, "y");
   $n: list.length($polygon);
+  @if $n < 3 {
+    @return false;
+  }
   $inside: false;
 
   @for $i from 1 through $n {
@@ -177,15 +183,17 @@
   $min-x: map.get($first, "x"); $max-x: $min-x;
   $min-y: map.get($first, "y"); $max-y: $min-y;
 
-  @for $i from 2 through $n {
-    $p: list.nth($points, $i);
-    $x: map.get($p, "x");
-    $y: map.get($p, "y");
+  @if $n > 1 {
+    @for $i from 2 through $n {
+      $p: list.nth($points, $i);
+      $x: map.get($p, "x");
+      $y: map.get($p, "y");
 
-    @if $x < $min-x { $min-x: $x; }
-    @if $x > $max-x { $max-x: $x; }
-    @if $y < $min-y { $min-y: $y; }
-    @if $y > $max-y { $max-y: $y; }
+      @if $x < $min-x { $min-x: $x; }
+      @if $x > $max-x { $max-x: $x; }
+      @if $y < $min-y { $min-y: $y; }
+      @if $y > $max-y { $max-y: $y; }
+    }
   }
 
   @return (

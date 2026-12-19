@@ -125,7 +125,7 @@ $tissot: g.tissot-indices(1, 1, m.$HALF_PI);
 
 .geometry-tests-passed {
   --status: "pass";
-  --total-asserts: 21;
+  --total-asserts: 31;
 }
 
 // Repeated samples must not turn a degenerate hull into two identical vertices.
@@ -138,3 +138,12 @@ $line-hull: g.convex-hull-2d((m.vec2(4, 4), m.vec2(2, 2), m.vec2(4, 4), m.vec2(0
 @include assert-equal("Collinear hull keeps just its distinct endpoints", list.length($line-hull), 2, 0);
 @include assert-equal("Collinear hull starts at the lesser endpoint", map.get(list.nth($line-hull, 1), "x"), 0, 0);
 @include assert-equal("Collinear hull ends at the greater endpoint", map.get(list.nth($line-hull, 2), "x"), 4, 0);
+
+// Simplification can legitimately yield zero or one retained vertex.
+$singleton: (m.vec2(3, 5),);
+$point-bbox: g.polygon-bbox($singleton);
+@include assert-equal("Singleton bbox keeps its x origin", map.get($point-bbox, "min-x"), 3, 0);
+@include assert-equal("Singleton bbox keeps its y origin", map.get($point-bbox, "max-y"), 5, 0);
+@include assert-true("Singleton bbox has no extent", map.get($point-bbox, "width") == 0 and map.get($point-bbox, "height") == 0);
+@include assert-true("Empty winding reversal is a no-op", list.length(g.polygon-reverse(())) == 0);
+@include assert-true("Empty polygon has no interior", not g.point-in-polygon(m.vec2(3, 5), ()));
