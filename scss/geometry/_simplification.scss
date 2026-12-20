@@ -110,7 +110,7 @@
   $modified: true;
   @while $modified and $len > 2 {
     $min-idx: 0;
-    $min-val: 999999999999;
+    $min-val: null;
 
     @for $i from 2 to $len {
       $p-prev: list.nth($current, $i - 1);
@@ -118,13 +118,13 @@
       $p-next: list.nth($current, $i + 1);
 
       $area: triangle-area($p-prev, $p-curr, $p-next);
-      @if $area < $min-val {
+      @if $min-val == null or $area < $min-val {
         $min-val: $area;
         $min-idx: $i;
       }
     }
 
-    @if $min-val < $min-area and $min-idx > 0 {
+    @if $min-idx > 0 and $min-val < $min-area {
       // Remove vertex at min-idx
       $next-list: ();
       @for $i from 1 through $len {
