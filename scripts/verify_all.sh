@@ -47,6 +47,16 @@ node --test test/integration/showroom-query.test.js test/integration/serve-port.
 ./bin/graticule project 0 45 --proj=plate-carree > /dev/null
 ./bin/graticule project 135 90 --proj=mollweide > /dev/null
 ./bin/graticule project -80 -90 --proj=mollweide > /dev/null
+decimal_output="$(./bin/graticule project -7.3e1 +.5 --proj=mercator)"
+node -e 'const p = JSON.parse(process.argv[1]); if (p.input.lon !== -73 || p.input.lat !== 0.5) process.exit(1)' "$decimal_output"
+for coords in '0x10 0' '0 0b10' '0 0o10'; do
+  read -r lon lat <<< "$coords"
+  if invalid_output="$(./bin/graticule project "$lon" "$lat" 2>&1)"; then
+    echo "Non-decimal coordinate silently succeeded: $coords"
+    exit 1
+  fi
+  grep -q 'Longitude and latitude must be finite decimal numbers' <<< "$invalid_output"
+done
 if invalid_output="$(./bin/graticule project 2 45 --proj=not-a-real-projection 2>&1)"; then
   echo "Unknown projection silently succeeded."
   exit 1

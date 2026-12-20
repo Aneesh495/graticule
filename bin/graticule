@@ -93,12 +93,17 @@ function runTests() {
   }
 }
 
+function parseDegrees(value) {
+  const text = value?.trim() ?? "";
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text) ? Number(text) : NaN;
+}
+
 function runProject(args) {
-  const lon = args[0]?.trim() ? Number(args[0]) : NaN;
-  const lat = args[1]?.trim() ? Number(args[1]) : NaN;
+  const lon = parseDegrees(args[0]);
+  const lat = parseDegrees(args[1]);
 
   if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
-    console.error("Error: Longitude and latitude must be valid numbers.");
+    console.error("Error: Longitude and latitude must be finite decimal numbers.");
     console.log("Example: graticule project -122.4194 37.7749 --proj=mercator");
     process.exit(1);
   }
