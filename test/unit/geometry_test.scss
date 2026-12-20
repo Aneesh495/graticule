@@ -80,6 +80,12 @@ $simplified-backtrack: g.rdp-simplify($backtrack, 1);
   list.nth($simplified-backtrack, 3) == $end
 );
 
+// Effective area must not stop at an arbitrary numerical ceiling.
+$large-triangle: (m.vec2(0, 0), m.vec2(2000000, 2000000), m.vec2(2000000, 0));
+$large-simplified: g.visvalingam-simplify($large-triangle, 3000000000000);
+@include assert-equal("Visvalingam removes a large triangle below threshold", list.length($large-simplified), 2, 0);
+@include assert-equal("Visvalingam preserves a triangle at its exact threshold", list.length(g.visvalingam-simplify($large-triangle, 2000000000000)), 3, 0);
+
 // 3. Polygon Topology (Shoelace area, centroid, winding)
 $square: (
   m.vec2(0, 0),
