@@ -57,4 +57,13 @@ test('keyboard users can reach and select projections in the showroom', { timeou
   assert.equal(await first.getAttribute('aria-pressed'), 'true');
   assert.equal(await second.getAttribute('aria-pressed'), 'false');
   await page.locator('#hero-canvas svg').waitFor();
+
+  const secondImage = await second.locator('img').getAttribute('src');
+  await page.route(url => url.pathname.endsWith(secondImage.replace(/^\.\//, '')), route =>
+    route.fulfill({ status: 404, body: 'Resource not found' }));
+  await second.click();
+  await page.getByText(/^Could not load .+\.$/).waitFor();
+  assert.equal(await page.locator('#hero-canvas svg').count(), 0);
+  await first.click();
+  await page.locator('#hero-canvas svg').waitFor();
 });
