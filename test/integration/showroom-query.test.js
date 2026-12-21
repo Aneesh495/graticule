@@ -85,8 +85,8 @@ test('a delayed earlier projection cannot replace the newly selected map', async
       querySelectorAll: () => gallery.children,
       addEventListener: (_name, handler) => { start = handler; },
     },
-    fetch: async url => url.endsWith('index.json') ? { json: async () => maps }
-      : { text: () => url === 'first.svg' ? first : Promise.resolve('<svg id="last"/>') },
+    fetch: async url => url.endsWith('index.json') ? { ok: true, json: async () => maps }
+      : { ok: true, text: () => url === 'first.svg' ? first : Promise.resolve('<svg id="last"/>') },
   });
   start();
   await setImmediate();
@@ -149,4 +149,39 @@ test('version and help use the installed package manifest', () => {
   } finally {
     fs.rmSync(stage, { recursive: true, force: true });
   }
+});
+
+test('failed projection loads show an error instead of a success or response body', async () => {
+  const vm = require('node:vm');
+  const { setImmediate } = require('node:timers/promises');
+  const makeNode = () => ({
+    innerHTML: '', textContent: '', dataset: {}, children: [],
+    classList: { add() {}, remove() {} },
+    setAttribute() {},
+    querySelector() { return null; },
+    appendChild(node) { this.children.push(node); },
+    addEventListener() {},
+  });
+  const canvas = makeNode();
+  const gallery = makeNode();
+  const log = makeNode();
+  const nodes = new Map([['hero-canvas', canvas], ['gallery-grid', gallery], ['telemetry-log', log]]);
+  let start;
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'showroom/viewer.js'), 'utf8'), {
+    document: {
+      getElementById: key => nodes.get(key),
+      createElement: makeNode,
+      querySelectorAll: () => gallery.children,
+      addEventListener: (_name, handler) => { start = handler; },
+    },
+    fetch: async url => url.endsWith('index.json')
+      ? { ok: true, json: async () => [{ id: 'map', name: 'Map', file: 'map.svg' }] }
+      : { ok: false, status: 404, text: async () => 'Resource not found' },
+  });
+  start();
+  await setImmediate();
+  assert.equal(canvas.textContent, 'Could not load Map.');
+  assert.equal(canvas.innerHTML, '');
+  assert.ok(log.children.some(entry => entry.innerHTML.includes('HTTP 404')));
+  assert.ok(!log.children.some(entry => entry.innerHTML.includes('Active projection')));
 });

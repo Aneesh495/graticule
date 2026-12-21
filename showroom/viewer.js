@@ -43,6 +43,7 @@
   async function loadManifest() {
     try {
       const res = await fetch('assets/projections/index.json');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       projectionsManifest = await res.json();
       renderGallery();
       if (projectionsManifest.length > 0) {
@@ -109,6 +110,7 @@
     // Fetch and inject SVG
     try {
       const res = await fetch(proj.file);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const svgText = await res.text();
       if (version !== selectionVersion) return;
       elements.heroCanvas.innerHTML = svgText;
@@ -118,6 +120,7 @@
       appendLog(`Active projection: ${proj.name} (${proj.family})`);
     } catch (err) {
       if (version !== selectionVersion) return;
+      elements.heroCanvas.textContent = `Could not load ${proj.name}.`;
       appendLog(`Error loading SVG for ${proj.id}: ${err.message}`);
     }
   }
