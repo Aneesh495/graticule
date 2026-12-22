@@ -113,6 +113,8 @@ npm install
 
 # Launch the interactive telemetry showroom
 ./bin/graticule serve 8080
+# Or let the OS assign a free port; the CLI prints the actual URL
+./bin/graticule serve 0
 ```
 
 ### Pure Sass Integration Example
