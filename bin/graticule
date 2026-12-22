@@ -32,7 +32,7 @@ COMMANDS:
 
 OPTIONS:
   --proj=<name>          Projection identifier (default: equirectangular)
-  --port=<number>        Port for showroom server (default: 8080)
+  --port=<number>        Port for showroom server (0 selects a free port; default: 8080)
 
 The projection JSON includes projected.visible when the selected projection reports visibility.
 `);
@@ -212,7 +212,7 @@ function startServer(port = 8080) {
   });
 
   server.listen(port, () => {
-    console.log(`Graticule Showroom server running at http://localhost:${port}/`);
+    console.log(`Graticule Showroom server running at http://localhost:${server.address().port}/`);
     console.log("Press Ctrl+C to terminate server.");
   });
 }
@@ -259,8 +259,8 @@ function main() {
     }
     const argument = (args[1] ?? "8080").replace(/^--port=/, "");
     const port = /^\d+$/.test(argument) ? Number(argument) : NaN;
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      console.error("Port must be an integer from 1 to 65535.");
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+      console.error("Port must be an integer from 0 to 65535 (0 selects a free port).");
       process.exitCode = 2;
       return;
     }
