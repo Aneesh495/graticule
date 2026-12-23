@@ -49,4 +49,14 @@ test('serve --port=0 reports the actual ephemeral port and serves the showroom',
   const response = await fetch(`http://localhost:${port}/`, { signal: AbortSignal.timeout(3000) });
   assert.equal(response.status, 200);
   assert.match(await response.text(), /Graticule/);
+  const url = `http://localhost:${port}/`;
+  const head = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(3000) });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  for (const method of ['POST', 'PUT', 'DELETE']) {
+    const rejected = await fetch(url, { method, signal: AbortSignal.timeout(3000) });
+    assert.equal(rejected.status, 405, method);
+    assert.equal(rejected.headers.get('allow'), 'GET, HEAD');
+  }
+
 });
