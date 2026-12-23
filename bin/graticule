@@ -181,6 +181,11 @@ function startServer(port = 8080) {
   const showroomDir = path.join(ROOT_DIR, "showroom");
 
   const server = http.createServer((req, res) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      res.writeHead(405, { "Allow": "GET, HEAD", "Content-Type": "text/plain" });
+      res.end("405 Method Not Allowed");
+      return;
+    }
     const requestPath = req.url.split("?", 1)[0];
     const filePath = path.join(showroomDir, requestPath === "/" ? "index.html" : requestPath);
     const ext = path.extname(filePath);
