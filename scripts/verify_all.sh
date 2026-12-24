@@ -37,6 +37,7 @@ echo -e "${COLOR_GREEN}✓ Clean compilation verified with zero warnings.${COLOR
 # Step 4: Geodesic & Precision Benchmarks
 echo -e "${COLOR_BOLD}[4/6] Running geodetic precision benchmarks...${COLOR_RESET}"
 ./test/integration/precision_test.js
+python3 test/test_benchmark_compiler.py
 echo -e "${COLOR_GREEN}✓ Geodetic precision benchmarks verified.${COLOR_RESET}\n"
 
 # Step 5: CLI Executable Verification

@@ -8,6 +8,7 @@ and memory/output footprint under Dart Sass.
 
 import json
 import os
+import re
 import subprocess
 import time
 import sys
@@ -120,6 +121,9 @@ def benchmark_projections():
             print(f"Error compiling projection benchmark {name}: {proc.stderr.decode()}")
             sys.exit(1)
 
+        counts = re.findall(rb"--points-count:\s*(\d+)\s*;", proc.stdout)
+        if counts != [b"100"]:
+            raise ValueError(f"{name} did not report exactly 100 projected points")
         rate = (100.0 / (elapsed_ms / 1000.0))
         results.append({
             "projection": name,
