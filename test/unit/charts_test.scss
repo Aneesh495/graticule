@@ -47,6 +47,21 @@ $box: ch.boxplot-geometry($box-data, $y-scale, 100, 20, 10);
 $median-line: map.get($box, "median-line");
 @include assert-true("Boxplot median line exists", list.length($median-line) == 2);
 
+// Ascending and descending visual scales must give exterior whiskers.
+@each $range in ((0, 100), (100, 0)) {
+  $scale: s.scale-linear((0, 80), $range);
+  $layout: ch.boxplot-geometry($box-data, $scale, 100, 20, 10);
+  $rect: map.get($layout, "box-rect");
+  $top: map.get($rect, "y");
+  $bottom: $top + map.get($rect, "height");
+  $whisker-top: map.get($layout, "whisker-top");
+  $whisker-bottom: map.get($layout, "whisker-bottom");
+  @include assert-equal("Top whisker meets top box boundary", map.get(list.nth($whisker-top, 1), "y"), $top);
+  @include assert-equal("Bottom whisker meets bottom box boundary", map.get(list.nth($whisker-bottom, 1), "y"), $bottom);
+  @include assert-true("Top whisker extends outward", map.get(list.nth($whisker-top, 2), "y") < $top);
+  @include assert-true("Bottom whisker extends outward", map.get(list.nth($whisker-bottom, 2), "y") > $bottom);
+}
+
 // 4. Ternary Barycentric Mapping
 // Centroid test: (1/3, 1/3, 1/3) should map to height H / 3
 $tri-size: 300;
@@ -75,5 +90,5 @@ $sankey: ch.sankey-ribbon-geometry(0, 100, 40, 200, 150, 60);
 
 .charts-tests-passed {
   --status: "pass";
-  --total-asserts: 10;
+  --total-asserts: 18;
 }
