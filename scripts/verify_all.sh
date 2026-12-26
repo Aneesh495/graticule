@@ -27,6 +27,7 @@ echo -e "${COLOR_GREEN}✓ Dash linting passed cleanly.${COLOR_RESET}\n"
 # Step 2: Unit Test Suite
 echo -e "${COLOR_BOLD}[2/6] Executing pure Sass unit test suites...${COLOR_RESET}"
 ./test/run_all_tests.js
+node --test test/integration/assertion-accounting.test.js
 echo -e "${COLOR_GREEN}✓ All unit test suites passed.${COLOR_RESET}\n"
 
 # Step 3: Compilation Verification

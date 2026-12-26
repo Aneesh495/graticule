@@ -7,7 +7,10 @@
 @use "../../scss/math" as m;
 @use "../../scss/scales" as s;
 
+$assertion-count: 0;
+
 @mixin assert-equal($test-name, $actual, $expected, $tolerance: 0.0001) {
+  $assertion-count: $assertion-count + 1 !global;
   $diff: m.abs($actual - $expected);
   @if $diff > $tolerance {
     @error "ASSERTION FAILED: [#{$test-name}] Expected #{$expected}, got #{$actual} (delta: #{$diff} > tolerance #{$tolerance})";
@@ -15,6 +18,7 @@
 }
 
 @mixin assert-true($test-name, $condition) {
+  $assertion-count: $assertion-count + 1 !global;
   @if not $condition {
     @error "ASSERTION FAILED: [#{$test-name}] Condition evaluated to false";
   }
@@ -54,5 +58,5 @@ $step: map.get($ticks-info, "step");
 
 .scales-tests-passed {
   --status: "pass";
-  --total-asserts: 13;
+  --total-asserts: #{$assertion-count};
 }
