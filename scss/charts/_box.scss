@@ -47,9 +47,12 @@
     $bottom: $y-q3;
   }
 
-  // Whisker lines
-  $whisker-top-line: (m.vec2($x-center, $top), m.vec2($x-center, $y-whigh));
-  $whisker-bottom-line: (m.vec2($x-center, $bottom), m.vec2($x-center, $y-wlow));
+  // Match each whisker to the adjacent visual edge even when the
+  // data-to-visual scale reverses direction or the quartiles coincide.
+  $whisker-top-y: math.min($y-wlow, $y-whigh);
+  $whisker-bottom-y: math.max($y-wlow, $y-whigh);
+  $whisker-top-line: (m.vec2($x-center, $top), m.vec2($x-center, $whisker-top-y));
+  $whisker-bottom-line: (m.vec2($x-center, $bottom), m.vec2($x-center, $whisker-bottom-y));
 
   // Whisker end serifs
   $serif-high: (m.vec2($x-center - $half-serif, $y-whigh), m.vec2($x-center + $half-serif, $y-whigh));
