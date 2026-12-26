@@ -6,7 +6,10 @@
 @use "../../scss/math" as m;
 @use "../../scss/projections" as p;
 
+$assertion-count: 0;
+
 @mixin assert-equal($test-name, $actual, $expected, $tolerance: 0.0001) {
+  $assertion-count: $assertion-count + 1 !global;
   $diff: m.abs($actual - $expected);
   @if not ($diff <= $tolerance) {
     @error "ASSERTION FAILED: [#{$test-name}] Expected #{$expected}, got #{$actual} (delta: #{$diff} > tolerance #{$tolerance})";
@@ -14,6 +17,7 @@
 }
 
 @mixin assert-true($test-name, $condition) {
+  $assertion-count: $assertion-count + 1 !global;
   @if not $condition {
     @error "ASSERTION FAILED: [#{$test-name}] Condition evaluated to false";
   }
@@ -104,5 +108,5 @@ $wintri-pt: p.project-point(120, 50, "winkel-tripel");
 
 .projections-tests-passed {
   --status: "pass";
-  --total-asserts: 25;
+  --total-asserts: #{$assertion-count};
 }

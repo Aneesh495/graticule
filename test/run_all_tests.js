@@ -11,15 +11,15 @@ const sass = require('sass');
 const ROOT_DIR = path.join(__dirname, '..');
 
 const SUITES = [
-  { name: 'Mathematical Kernel', file: 'test/unit/math_test.scss', asserts: 48 },
-  { name: 'Geodesy & Geometry', file: 'test/unit/geometry_test.scss', asserts: 31 },
-  { name: 'Cartographic Projections', file: 'test/unit/projections_test.scss', asserts: 25 },
-  { name: 'Perceptual Colorimetry', file: 'test/unit/color_test.scss', asserts: 18 },
-  { name: 'Continuous Scales', file: 'test/unit/scales_test.scss', asserts: 13 },
-  { name: 'Statistical Optimization', file: 'test/unit/statistics_test.scss', asserts: 17 },
-  { name: 'Symbology & Contours', file: 'test/unit/cartography_test.scss', asserts: 20 },
-  { name: 'Analytical Charts', file: 'test/unit/charts_test.scss', asserts: 10 },
-  { name: 'Master Aggregation Runner', file: 'test/test_runner.scss', asserts: 156 },
+  { name: 'Mathematical Kernel', file: 'test/unit/math_test.scss' },
+  { name: 'Geodesy & Geometry', file: 'test/unit/geometry_test.scss' },
+  { name: 'Cartographic Projections', file: 'test/unit/projections_test.scss' },
+  { name: 'Perceptual Colorimetry', file: 'test/unit/color_test.scss' },
+  { name: 'Continuous Scales', file: 'test/unit/scales_test.scss' },
+  { name: 'Statistical Optimization', file: 'test/unit/statistics_test.scss' },
+  { name: 'Symbology & Contours', file: 'test/unit/cartography_test.scss' },
+  { name: 'Analytical Charts', file: 'test/unit/charts_test.scss' },
+  { name: 'Master Aggregation Runner', file: 'test/test_runner.scss' },
 ];
 
 const ANSI = {
@@ -43,10 +43,20 @@ function runSuite(suite) {
   try {
     const { css } = sass.compile(fullPath, { sourceMap: false });
     const elapsed = performance.now() - start;
+    const counts = [...css.matchAll(/--total-asserts:\s*(\d+);/g)].map(match => Number(match[1]));
+    const aggregate = suite.name === 'Master Aggregation Runner';
+    if (counts.length !== (aggregate ? SUITES.length - 1 : 1) || counts.some(count => count <= 0)) {
+      throw new Error('Missing or invalid compiled assertion count');
+    }
+    const asserts = counts.reduce((sum, count) => sum + count, 0);
+    if (aggregate) {
+      const summary = css.match(/--total-verified-assertions:\s*(\d+);/);
+      if (!summary || Number(summary[1]) !== asserts) throw new Error('Master assertion count disagrees with suites');
+    }
     return {
       name: suite.name,
       file: suite.file,
-      asserts: suite.asserts,
+      asserts,
       elapsed,
       passed: true,
       outputSize: Buffer.byteLength(css),
@@ -56,7 +66,6 @@ function runSuite(suite) {
     return {
       name: suite.name,
       file: suite.file,
-      asserts: suite.asserts,
       elapsed,
       passed: false,
       error: err.message,
@@ -80,11 +89,11 @@ function main() {
     if (result.passed) {
       passedCount++;
       if (suite.name !== 'Master Aggregation Runner') {
-        totalAsserts += suite.asserts;
+        totalAsserts += result.asserts;
       }
       console.log(
         `${ANSI.green}PASS${ANSI.reset} ` +
-        `[${String(suite.asserts).padStart(3)} asserts] ` +
+        `[${String(result.asserts).padStart(3)} asserts] ` +
         `(${formatDuration(result.elapsed)})`
       );
     } else {

@@ -15,7 +15,7 @@
   --engine: "Graticule Pure Sass Mathematical & Cartographic Compiler";
   --suite-status: "ALL PASSING";
   --suites-evaluated: 8;
-  --total-verified-assertions: 153;
+  --total-verified-assertions: #{math_test.$assertion-count + geometry_test.$assertion-count + projections_test.$assertion-count + color_test.$assertion-count + scales_test.$assertion-count + statistics_test.$assertion-count + cartography_test.$assertion-count + charts_test.$assertion-count};
   --precision-tolerance-strict: "1e-5";
   --precision-tolerance-relaxed: "1e-2";
   --compiler: "Dart Sass 1.83+";

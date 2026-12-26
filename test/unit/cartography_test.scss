@@ -9,7 +9,10 @@
 @use "../../scss/cartography" as c;
 @use "../../scss/symbology" as sym;
 
+$assertion-count: 0;
+
 @mixin assert-equal($test-name, $actual, $expected, $tolerance: 0.0001) {
+  $assertion-count: $assertion-count + 1 !global;
   $diff: m.abs($actual - $expected);
   @if $diff > $tolerance {
     @error "ASSERTION FAILED: [#{$test-name}] Expected #{$expected}, got #{$actual} (delta: #{$diff} > tolerance #{$tolerance})";
@@ -17,6 +20,7 @@
 }
 
 @mixin assert-true($test-name, $condition) {
+  $assertion-count: $assertion-count + 1 !global;
   @if not $condition {
     @error "ASSERTION FAILED: [#{$test-name}] Condition evaluated to false";
   }
@@ -92,5 +96,5 @@ $r-mid: sym.flannery-radius(50, 0, 100, 5, 50);
 
 .cartography-tests-passed {
   --status: "pass";
-  --total-asserts: 20;
+  --total-asserts: #{$assertion-count};
 }

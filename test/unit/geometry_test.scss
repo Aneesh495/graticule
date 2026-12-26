@@ -7,7 +7,10 @@
 @use "../../scss/math" as m;
 @use "../../scss/geometry" as g;
 
+$assertion-count: 0;
+
 @mixin assert-equal($test-name, $actual, $expected, $tolerance: 0.0001) {
+  $assertion-count: $assertion-count + 1 !global;
   $diff: m.abs($actual - $expected);
   @if $diff > $tolerance {
     @error "ASSERTION FAILED: [#{$test-name}] Expected #{$expected}, got #{$actual} (delta: #{$diff} > tolerance #{$tolerance})";
@@ -15,6 +18,7 @@
 }
 
 @mixin assert-true($test-name, $condition) {
+  $assertion-count: $assertion-count + 1 !global;
   @if not $condition {
     @error "ASSERTION FAILED: [#{$test-name}] Condition evaluated to false";
   }
@@ -129,10 +133,7 @@ $tissot: g.tissot-indices(1, 1, m.$HALF_PI);
 @include assert-equal("Conformal Tissot area scale", map.get($tissot, "area-scale"), 1, 0.0001);
 @include assert-equal("Conformal Tissot max angular deformation", map.get($tissot, "max-angular-deformation-deg"), 0, 0.0001);
 
-.geometry-tests-passed {
-  --status: "pass";
-  --total-asserts: 31;
-}
+
 
 // Repeated samples must not turn a degenerate hull into two identical vertices.
 $coincident: m.vec2(3, 5);
@@ -153,3 +154,8 @@ $point-bbox: g.polygon-bbox($singleton);
 @include assert-true("Singleton bbox has no extent", map.get($point-bbox, "width") == 0 and map.get($point-bbox, "height") == 0);
 @include assert-true("Empty winding reversal is a no-op", list.length(g.polygon-reverse(())) == 0);
 @include assert-true("Empty polygon has no interior", not g.point-in-polygon(m.vec2(3, 5), ()));
+
+.geometry-tests-passed {
+  --status: "pass";
+  --total-asserts: #{$assertion-count};
+}
