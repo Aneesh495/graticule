@@ -6,6 +6,7 @@
 @use "sass:map";
 @use "../../scss/math" as m;
 @use "../../scss/statistics" as st;
+@use "../../scss/study/exact_segmentation" as study;
 
 $assertion-count: 0;
 
@@ -65,6 +66,73 @@ $kde-val-center: st.kde-eval($sample-data, 0, 0.5, "gaussian");
 $kde-val-tail: st.kde-eval($sample-data, 10, 0.5, "gaussian");
 @include assert-true("KDE peak at mode > tail", $kde-val-center > $kde-val-tail);
 @include assert-true("KDE probability density is strictly positive", $kde-val-center > 0);
+
+// Exact synthetic segmentation: independent literal cut enumeration, using
+// pairwise squared differences rather than prefix moments.
+@function -literal-segment-cost($xs, $start, $end) {
+  $total: 0;
+  @for $i from $start through $end {
+    @if $i < $end {
+      @for $j from ($i + 1) through $end {
+        $d: list.nth($xs, $i) - list.nth($xs, $j);
+        $total: $total + $d * $d;
+      }
+    }
+  }
+  @return $total * math.div(27720, $end - $start + 1);
+}
+
+@function -literal-cuts($xs, $start, $k) {
+  $n: list.length($xs);
+  @if $k == 1 {
+    @return (-literal-segment-cost($xs, $start, $n),);
+  }
+  $out: ();
+  @for $end from $start through ($n - $k + 1) {
+    $head: -literal-segment-cost($xs, $start, $end);
+    @each $tail in -literal-cuts($xs, $end + 1, $k - 1) {
+      $out: list.append($out, $head + $tail);
+    }
+  }
+  @return $out;
+}
+
+$populations: 0;
+$partitions: 0;
+$tied: 0;
+@for $n from 1 through 5 {
+  @for $a from 0 through $n {
+    @for $b from 0 through ($n - $a) {
+      $xs: ();
+      @for $i from 0 to $a { $xs: list.append($xs, -1); }
+      @for $i from 0 to $b { $xs: list.append($xs, 0); }
+      @for $i from 0 to ($n - $a - $b) { $xs: list.append($xs, 1); }
+      @for $k from 1 through $n {
+        $literal: -literal-cuts($xs, 1, $k);
+        $best: list.nth($literal, 1);
+        @each $cost in $literal { $best: math.min($best, $cost); }
+        $count: 0;
+        @each $cost in $literal {
+          @if $cost == $best { $count: $count + 1; }
+        }
+        $result: study.exact-segmentation($xs, $k);
+        @include assert-true("Exact segmentation literal minimum", map.get($result, cost) == $best);
+        @include assert-true("Exact segmentation literal multiplicity", map.get($result, count) == $count);
+        $populations: $populations + 1;
+        $partitions: $partitions + list.length($literal);
+        @if $count > 1 { $tied: $tied + 1; }
+      }
+    }
+  }
+}
+@include assert-true("Exact segmentation covers 210 populations, 511 cut sets, 61 ties",
+  $populations == 210 and $partitions == 511 and $tied == 61);
+$constant-tie: study.exact-segmentation((0,0,0,0,0,0,0,0,0,0,0,0), 6);
+@include assert-true("Exact segmentation hard multiplicity", map.get($constant-tie, count) == 462 and map.get($constant-tie, cost) == 0);
+$endpoints: study.exact-segmentation((-32, 32), 1);
+@include assert-true("Exact segmentation extreme integer objective", map.get($endpoints, cost) == 56770560 and map.get($endpoints, scale) == 27720);
+@include assert-true("Exact segmentation rejects unsorted, fractional and invalid dimensions",
+  study.exact-segmentation((2,1), 1) == null and study.exact-segmentation((0,0.5), 1) == null and study.exact-segmentation((1,2), 0) == null and study.exact-segmentation((1px,2px), 1) == null);
 
 .statistics-tests-passed {
   --status: "pass";

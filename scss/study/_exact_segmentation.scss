@@ -1,0 +1,65 @@
+// Standalone finite synthetic scalar segmentation mathematics.
+// This module is not imported by Graticule's production cartographic API.
+@use "sass:list";
+@use "sass:map";
+@use "sass:math";
+@use "sass:meta";
+
+$-scale: 27720; // lcm(1,...,12)
+
+@function -integer($x) {
+  @return meta.type-of($x) == number and math.is-unitless($x) and math.floor($x) == $x;
+}
+
+// Exact scaled SSE for sorted integer labels in [-32,32].
+// All intermediate integers are smaller than 2^53.
+@function -cost($sum, $squares, $start, $end) {
+  $length: $end - $start;
+  $s: list.nth($sum, $end + 1) - list.nth($sum, $start + 1);
+  $q: list.nth($squares, $end + 1) - list.nth($squares, $start + 1);
+  @return ( $length * $q - $s * $s ) * math.div($-scale, $length);
+}
+
+/// Minimum sum of within-block squared errors, with exact number of
+/// optimal cut sets. Equal labels remain distinct positions. The cost
+/// is in units of 1/27720. Invalid finite inputs return null.
+@function exact-segmentation($values, $blocks) {
+  $n: list.length($values);
+  @if $n < 1 or $n > 12 or not -integer($blocks) or $blocks < 1 or $blocks > $n {
+    @return null;
+  }
+  $sum: (0,);
+  $squares: (0,);
+  $previous: -32;
+  @each $x in $values {
+    @if not -integer($x) or $x < -32 or $x > 32 or $x < $previous {
+      @return null;
+    }
+    $sum: list.append($sum, list.nth($sum, -1) + $x);
+    $squares: list.append($squares, list.nth($squares, -1) + $x * $x);
+    $previous: $x;
+  }
+  // Each cell records cost and multiplicity, not an arbitrary split.
+  $cells: map.set((), (0, 0), (0, 1));
+  @for $c from 1 through $blocks {
+    @for $end from $c through $n {
+      $best: null;
+      $count: 0;
+      @for $start from ($c - 1) to $end {
+        $prefix: map.get($cells, ($start, $c - 1));
+        @if $prefix != null {
+          $cost: list.nth($prefix, 1) + -cost($sum, $squares, $start, $end);
+          @if $best == null or $cost < $best {
+            $best: $cost;
+            $count: list.nth($prefix, 2);
+          } @else if $cost == $best {
+            $count: $count + list.nth($prefix, 2);
+          }
+        }
+      }
+      $cells: map.set($cells, ($end, $c), ($best, $count));
+    }
+  }
+  $result: map.get($cells, ($n, $blocks));
+  @return (cost: list.nth($result, 1), count: list.nth($result, 2), scale: $-scale);
+}
