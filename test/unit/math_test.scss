@@ -36,6 +36,11 @@ $assertion-count: 0;
 @include assert-equal("Mathematical modulo negative", m.mod(-5, 360), 355);
 @include assert-equal("Smoothstep at center", m.smoothstep(0, 1, 0.5), 0.5);
 
+@include assert-equal("Round zero decimal places", m.round-to(2.6, 0), 3, 0);
+@include assert-equal("Round negative zero decimal places", m.round-to(-2.6, 0), -3, 0);
+@include assert-equal("Round to tens", m.round-to(126, -1), 130, 0);
+@include assert-equal("Round two decimal places", m.round-to(1.236, 2), 1.24, 0.00001);
+
 // 3. Transcendental Roots and Exponentials
 @include assert-equal("Square root of 2", m.sqrt(2), 1.41421356, 0.00001);
 @include assert-equal("Square root of 144", m.sqrt(144), 12, 0.00001);
