@@ -1,0 +1,6 @@
+@use "exact_segmentation_test" as exact;
+
+.exact-segmentation-study-passed {
+  --status: "pass";
+  --total-asserts: #{exact.$assertion-count};
+}

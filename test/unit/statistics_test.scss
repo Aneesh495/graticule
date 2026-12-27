@@ -6,8 +6,7 @@
 @use "sass:map";
 @use "../../scss/math" as m;
 @use "../../scss/statistics" as st;
-@use "../../scss/study/exact_segmentation" as study;
-@use "../../scss/study/segmentation_verify" as verifier;
+@use "../study/exact_segmentation_test" as exact;
 
 $assertion-count: 0;
 
@@ -68,138 +67,7 @@ $kde-val-tail: st.kde-eval($sample-data, 10, 0.5, "gaussian");
 @include assert-true("KDE peak at mode > tail", $kde-val-center > $kde-val-tail);
 @include assert-true("KDE probability density is strictly positive", $kde-val-center > 0);
 
-// Exact synthetic segmentation: independent literal cut enumeration, using
-// pairwise squared differences rather than prefix moments.
-@function -literal-segment-cost($xs, $start, $end) {
-  $total: 0;
-  @for $i from $start through $end {
-    @if $i < $end {
-      @for $j from ($i + 1) through $end {
-        $d: list.nth($xs, $i) - list.nth($xs, $j);
-        $total: $total + $d * $d;
-      }
-    }
-  }
-  @return $total * math.div(27720, $end - $start + 1);
-}
-
-@function -literal-cuts($xs, $start, $k) {
-  $n: list.length($xs);
-  @if $k == 1 {
-    @return (-literal-segment-cost($xs, $start, $n),);
-  }
-  $out: ();
-  @for $end from $start through ($n - $k + 1) {
-    $head: -literal-segment-cost($xs, $start, $end);
-    @each $tail in -literal-cuts($xs, $end + 1, $k - 1) {
-      $out: list.append($out, $head + $tail);
-    }
-  }
-  @return $out;
-}
-
-@function -literal-cut-vectors($n, $start, $k) {
-  @if $k == 1 { @return ((),); }
-  $out: ();
-  @for $cut from $start through ($n - $k + 1) {
-    @each $tail in -literal-cut-vectors($n, $cut + 1, $k - 1) {
-      $out: list.append($out, list.join(list.append((), $cut), $tail, $separator: space));
-    }
-  }
-  @return $out;
-}
-$ordinal-controls: 0;
-$support-controls: 0;
-$populations: 0;
-$partitions: 0;
-$tied: 0;
-@for $n from 1 through 5 {
-  @for $a from 0 through $n {
-    @for $b from 0 through ($n - $a) {
-      $xs: ();
-      @for $i from 0 to $a { $xs: list.append($xs, -1); }
-      @for $i from 0 to $b { $xs: list.append($xs, 0); }
-      @for $i from 0 to ($n - $a - $b) { $xs: list.append($xs, 1); }
-      @for $k from 1 through $n {
-        $literal: -literal-cuts($xs, 1, $k);
-        $best: list.nth($literal, 1);
-        @each $cost in $literal { $best: math.min($best, $cost); }
-        $count: 0;
-        @each $cost in $literal {
-          @if $cost == $best { $count: $count + 1; }
-        }
-        $result: study.exact-segmentation($xs, $k);
-        @include assert-true("Exact segmentation literal minimum", map.get($result, cost) == $best);
-        @include assert-true("Exact segmentation literal multiplicity", map.get($result, count) == $count);
-        $vectors: -literal-cut-vectors($n, 1, $k);
-        $optimal: ();
-        @for $i from 1 through list.length($literal) {
-          @if list.nth($literal, $i) == $best {
-            $optimal: list.append($optimal, list.nth($vectors, $i));
-          }
-        }
-        @for $i from 1 through $count {
-          $expected: list.nth($optimal, $i);
-          @include assert-true("Lexicographic optimum unrank", study.segmentation-unrank($xs, $k, $i - 1) == $expected);
-          @include assert-true("Lexicographic optimum rank", study.segmentation-rank($xs, $k, $expected) == $i - 1);
-          $ordinal-controls: $ordinal-controls + 1;
-        }
-        @include assert-true("Ordinal after optimum class is rejected", study.segmentation-unrank($xs, $k, $count) == null);
-        $support: study.segmentation-boundary-support($xs, $k);
-        @for $boundary from 1 to $n {
-          $expected: 0;
-          @each $cuts in $optimal {
-            @if list.index($cuts, $boundary) != null { $expected: $expected + 1; }
-          }
-          @include assert-true("Exact optimum boundary support", list.nth($support, $boundary) == $expected);
-          $support-controls: $support-controls + 1;
-        }
-        $proof: study.segmentation-certificate($xs, $k);
-        @include assert-true("Detached table and marginal replay", verifier.verify-segmentation-certificate($proof));
-        $populations: $populations + 1;
-        $partitions: $partitions + list.length($literal);
-        @if $count > 1 { $tied: $tied + 1; }
-      }
-    }
-  }
-}
-@include assert-true("Exact segmentation covers 210 populations, 511 cut sets, 61 ties",
-  $populations == 210 and $partitions == 511 and $tied == 61);
-$constant-tie: study.exact-segmentation((0,0,0,0,0,0,0,0,0,0,0,0), 6);
-@include assert-true("Exact segmentation hard multiplicity", map.get($constant-tie, count) == 462 and map.get($constant-tie, cost) == 0);
-$endpoints: study.exact-segmentation((-32, 32), 1);
-@include assert-true("Exact segmentation extreme integer objective", map.get($endpoints, cost) == 56770560 and map.get($endpoints, scale) == 27720);
-@include assert-true("Exact segmentation rejects unsorted, fractional and invalid dimensions",
-  study.exact-segmentation((2,1), 1) == null and study.exact-segmentation((0,0.5), 1) == null and study.exact-segmentation((1,2), 0) == null and study.exact-segmentation((1px,2px), 1) == null);
-
-@include assert-true("All 325 optimal ordinals and 672 boundary controls covered",
-  $ordinal-controls == 325 and $support-controls == 672);
-$hard-constant: (0,0,0,0,0,0,0,0,0,0,0,0);
-@each $rank in (0,1,231,460,461) {
-  $cuts: study.segmentation-unrank($hard-constant, 6, $rank);
-  @include assert-true("Hard labelled class rank inverse", study.segmentation-rank($hard-constant, 6, $cuts) == $rank);
-}
-@include assert-true("Hard uniform boundary support", study.segmentation-boundary-support($hard-constant, 6) == (210 210 210 210 210 210 210 210 210 210 210));
-@include assert-true("Reject suboptimal and duplicate cuts",
-  study.segmentation-rank((0,1,10), 2, (1,)) == null and study.segmentation-rank((0,1,2,3), 3, (1,1)) == null);
-
-$hard-proof: study.segmentation-certificate($hard-constant, 6);
-@include assert-true("Hard detached proof has 462 optima", verifier.verify-segmentation-certificate($hard-proof) and map.get($hard-proof, count) == 462);
-$proof: study.segmentation-certificate((0,1,2), 2);
-$prefix: map.get($proof, prefix);
-$suffix: map.get($proof, suffix);
-$changed-row: list.set-nth(list.nth($prefix, 2), 3, 1);
-$changed-count: list.set-nth(list.nth($suffix, 2), 4, 2);
-@include assert-true("Reject altered prefix cost", not verifier.verify-segmentation-certificate(map.set($proof, prefix, list.set-nth($prefix, 2, $changed-row))));
-@include assert-true("Reject altered suffix count", not verifier.verify-segmentation-certificate(map.set($proof, suffix, list.set-nth($suffix, 2, $changed-count))));
-@include assert-true("Reject extra prefix row", not verifier.verify-segmentation-certificate(map.set($proof, prefix, list.append($prefix, list.nth($prefix, 1), $separator: comma))));
-@include assert-true("Reject missing prefix table", not verifier.verify-segmentation-certificate(map.remove($proof, prefix)));
-@include assert-true("Reject noncanonical reordered rows", not verifier.verify-segmentation-certificate(map.set($proof, prefix, list.set-nth(list.set-nth($prefix, 1, list.nth($prefix, 2)), 2, list.nth($prefix, 1)))));
-@include assert-true("Reject altered boundary support", not verifier.verify-segmentation-certificate(map.set($proof, support, (0 0))));
-@include assert-true("Reject altered root count", not verifier.verify-segmentation-certificate(map.set($proof, count, 1)));
-@include assert-true("Reject invalid dimensions and version",
-  not verifier.verify-segmentation-certificate(map.set($proof, blocks, 0)) and
-  not verifier.verify-segmentation-certificate(map.set($proof, version, 2)));
+$assertion-count: $assertion-count + exact.$assertion-count;
 
 .statistics-tests-passed {
   --status: "pass";
