@@ -141,10 +141,9 @@
 /// @return {Number} Rounded scalar
 @function round-to($val, $decimals: 4) {
   $v: strip-unit($val);
-  $factor: 1;
-  @for $i from 1 through $decimals {
-    $factor: $factor * 10;
-  }
+  // Exponentiation also handles zero and negative decimal places directly.
+  // Sass @for descends when its final bound is smaller than the start.
+  $factor: math.pow(10, $decimals);
   @return math.div(math.round($v * $factor), $factor);
 }
 
