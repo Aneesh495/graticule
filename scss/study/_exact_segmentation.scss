@@ -185,3 +185,32 @@ $-scale: 27720; // lcm(1,...,12)
   }
   @return $support;
 }
+
+
+/// Detached canonical certificate, with prefix and suffix rows ordered by
+/// block count then position. Each row is (position, blocks, cost, count).
+@function segmentation-certificate($values, $blocks) {
+  $input: -prepare($values, $blocks);
+  @if $input == null { @return null; }
+  $sum: list.nth($input, 1);
+  $squares: list.nth($input, 2);
+  $n: list.length($values);
+  $prefix: -prefix-cells($sum, $squares, $blocks);
+  $suffix: -suffix-cells($sum, $squares, $blocks);
+  $prefix-rows: ((0, 0, 0, 1),);
+  $suffix-rows: (($n, 0, 0, 1),);
+  @for $c from 1 through $blocks {
+    @for $end from $c through $n {
+      $cell: map.get($prefix, ($end, $c));
+      $prefix-rows: list.append($prefix-rows, ($end, $c, list.nth($cell, 1), list.nth($cell, 2)), $separator: comma);
+    }
+    @for $start from 0 through ($n - $c) {
+      $cell: map.get($suffix, ($start, $c));
+      $suffix-rows: list.append($suffix-rows, ($start, $c, list.nth($cell, 1), list.nth($cell, 2)), $separator: comma);
+    }
+  }
+  $optimum: map.get($prefix, ($n, $blocks));
+  @return (version: 1, values: $values, blocks: $blocks, scale: $-scale,
+    prefix: $prefix-rows, suffix: $suffix-rows, cost: list.nth($optimum, 1),
+    count: list.nth($optimum, 2), support: segmentation-boundary-support($values, $blocks));
+}

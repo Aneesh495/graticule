@@ -1,0 +1,116 @@
+// Independent exact verifier for the isolated finite scalar study.
+// Does not import the producer or use its prefix sum cost formula.
+@use "sass:list";
+@use "sass:map";
+@use "sass:math";
+@use "sass:meta";
+
+@function -integer($x) {
+  @return meta.type-of($x) == number and math.is-unitless($x) and math.floor($x) == $x;
+}
+
+@function -valid($values, $blocks) {
+  $n: list.length($values);
+  @if $n < 1 or $n > 12 or not -integer($blocks) or $blocks < 1 or $blocks > $n {
+    @return false;
+  }
+  $previous: -32;
+  @each $value in $values {
+    @if not -integer($value) or $value < -32 or $value > 32 or $value < $previous {
+      @return false;
+    }
+    $previous: $value;
+  }
+  @return true;
+}
+
+// Independent pairwise SSE identity, using one-based labelled positions.
+@function -pair-cost($values, $left, $right) {
+  $total: 0;
+  @for $i from ($left + 1) through $right {
+    @if $i < $right {
+      @for $j from ($i + 1) through $right {
+        $difference: list.nth($values, $i) - list.nth($values, $j);
+        $total: $total + $difference * $difference;
+      }
+    }
+  }
+  @return $total * math.div(27720, $right - $left);
+}
+
+@function -optimum($candidates) {
+  $cost: null;
+  $count: 0;
+  @each $candidate in $candidates {
+    $value: list.nth($candidate, 1);
+    @if $cost == null or $value < $cost {
+      $cost: $value;
+      $count: list.nth($candidate, 2);
+    } @else if $value == $cost {
+      $count: $count + list.nth($candidate, 2);
+    }
+  }
+  @return ($cost, $count);
+}
+
+/// Replay every table row with independent pairwise objective arithmetic.
+/// An arbitrary missing, reordered, duplicated or changed row is rejected.
+@function verify-segmentation-certificate($receipt) {
+  @if meta.type-of($receipt) != map { @return false; }
+  $values: map.get($receipt, values);
+  $blocks: map.get($receipt, blocks);
+  @if not -valid($values, $blocks) { @return false; }
+  $n: list.length($values);
+  $prefix: map.set((), (0, 0), (0, 1));
+  $suffix: map.set((), ($n, 0), (0, 1));
+  $prefix-rows: ((0, 0, 0, 1),);
+  $suffix-rows: (($n, 0, 0, 1),);
+  @for $c from 1 through $blocks {
+    @for $end from $c through $n {
+      $candidates: ();
+      @for $start from 0 to $end {
+        $row: map.get($prefix, ($start, $c - 1));
+        @if $row != null {
+          $candidates: list.append($candidates, (list.nth($row, 1) + -pair-cost($values, $start, $end), list.nth($row, 2)));
+        }
+      }
+      $best: -optimum($candidates);
+      $prefix: map.set($prefix, ($end, $c), $best);
+      $prefix-rows: list.append($prefix-rows, ($end, $c, list.nth($best, 1), list.nth($best, 2)), $separator: comma);
+    }
+    @for $start from 0 through ($n - $c) {
+      $candidates: ();
+      @for $end from ($start + 1) through $n {
+        $row: map.get($suffix, ($end, $c - 1));
+        @if $row != null {
+          $candidates: list.append($candidates, (-pair-cost($values, $start, $end) + list.nth($row, 1), list.nth($row, 2)));
+        }
+      }
+      $best: -optimum($candidates);
+      $suffix: map.set($suffix, ($start, $c), $best);
+      $suffix-rows: list.append($suffix-rows, ($start, $c, list.nth($best, 1), list.nth($best, 2)), $separator: comma);
+    }
+  }
+  $root: map.get($prefix, ($n, $blocks));
+  @if $root != map.get($suffix, (0, $blocks)) { @return false; }
+  $cost: list.nth($root, 1);
+  $count: list.nth($root, 2);
+  $support: ();
+  $total: 0;
+  @for $cut from 1 to $n {
+    $mass: 0;
+    @for $c from 1 to $blocks {
+      $left: map.get($prefix, ($cut, $c));
+      $right: map.get($suffix, ($cut, $blocks - $c));
+      @if $left != null and $right != null and list.nth($left, 1) + list.nth($right, 1) == $cost {
+        $mass: $mass + list.nth($left, 2) * list.nth($right, 2);
+      }
+    }
+    $support: list.append($support, $mass);
+    $total: $total + $mass;
+  }
+  @if $total != ($blocks - 1) * $count { @return false; }
+  $expected: (version: 1, values: $values, blocks: $blocks, scale: 27720,
+    prefix: $prefix-rows, suffix: $suffix-rows, cost: $cost, count: $count, support: $support);
+  @return $receipt == $expected;
+}
