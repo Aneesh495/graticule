@@ -7,6 +7,7 @@
 @use "../../scss/math" as m;
 @use "../../scss/statistics" as st;
 @use "../../scss/study/exact_segmentation" as study;
+@use "../../scss/study/segmentation_verify" as verifier;
 
 $assertion-count: 0;
 
@@ -153,6 +154,8 @@ $tied: 0;
           @include assert-true("Exact optimum boundary support", list.nth($support, $boundary) == $expected);
           $support-controls: $support-controls + 1;
         }
+        $proof: study.segmentation-certificate($xs, $k);
+        @include assert-true("Detached table and marginal replay", verifier.verify-segmentation-certificate($proof));
         $populations: $populations + 1;
         $partitions: $partitions + list.length($literal);
         @if $count > 1 { $tied: $tied + 1; }
@@ -179,6 +182,24 @@ $hard-constant: (0,0,0,0,0,0,0,0,0,0,0,0);
 @include assert-true("Hard uniform boundary support", study.segmentation-boundary-support($hard-constant, 6) == (210 210 210 210 210 210 210 210 210 210 210));
 @include assert-true("Reject suboptimal and duplicate cuts",
   study.segmentation-rank((0,1,10), 2, (1,)) == null and study.segmentation-rank((0,1,2,3), 3, (1,1)) == null);
+
+$hard-proof: study.segmentation-certificate($hard-constant, 6);
+@include assert-true("Hard detached proof has 462 optima", verifier.verify-segmentation-certificate($hard-proof) and map.get($hard-proof, count) == 462);
+$proof: study.segmentation-certificate((0,1,2), 2);
+$prefix: map.get($proof, prefix);
+$suffix: map.get($proof, suffix);
+$changed-row: list.set-nth(list.nth($prefix, 2), 3, 1);
+$changed-count: list.set-nth(list.nth($suffix, 2), 4, 2);
+@include assert-true("Reject altered prefix cost", not verifier.verify-segmentation-certificate(map.set($proof, prefix, list.set-nth($prefix, 2, $changed-row))));
+@include assert-true("Reject altered suffix count", not verifier.verify-segmentation-certificate(map.set($proof, suffix, list.set-nth($suffix, 2, $changed-count))));
+@include assert-true("Reject extra prefix row", not verifier.verify-segmentation-certificate(map.set($proof, prefix, list.append($prefix, list.nth($prefix, 1), $separator: comma))));
+@include assert-true("Reject missing prefix table", not verifier.verify-segmentation-certificate(map.remove($proof, prefix)));
+@include assert-true("Reject noncanonical reordered rows", not verifier.verify-segmentation-certificate(map.set($proof, prefix, list.set-nth(list.set-nth($prefix, 1, list.nth($prefix, 2)), 2, list.nth($prefix, 1)))));
+@include assert-true("Reject altered boundary support", not verifier.verify-segmentation-certificate(map.set($proof, support, (0 0))));
+@include assert-true("Reject altered root count", not verifier.verify-segmentation-certificate(map.set($proof, count, 1)));
+@include assert-true("Reject invalid dimensions and version",
+  not verifier.verify-segmentation-certificate(map.set($proof, blocks, 0)) and
+  not verifier.verify-segmentation-certificate(map.set($proof, version, 2)));
 
 .statistics-tests-passed {
   --status: "pass";
