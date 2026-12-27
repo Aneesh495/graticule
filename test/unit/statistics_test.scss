@@ -97,6 +97,18 @@ $kde-val-tail: st.kde-eval($sample-data, 10, 0.5, "gaussian");
   @return $out;
 }
 
+@function -literal-cut-vectors($n, $start, $k) {
+  @if $k == 1 { @return ((),); }
+  $out: ();
+  @for $cut from $start through ($n - $k + 1) {
+    @each $tail in -literal-cut-vectors($n, $cut + 1, $k - 1) {
+      $out: list.append($out, list.join(list.append((), $cut), $tail, $separator: space));
+    }
+  }
+  @return $out;
+}
+$ordinal-controls: 0;
+$support-controls: 0;
 $populations: 0;
 $partitions: 0;
 $tied: 0;
@@ -118,6 +130,29 @@ $tied: 0;
         $result: study.exact-segmentation($xs, $k);
         @include assert-true("Exact segmentation literal minimum", map.get($result, cost) == $best);
         @include assert-true("Exact segmentation literal multiplicity", map.get($result, count) == $count);
+        $vectors: -literal-cut-vectors($n, 1, $k);
+        $optimal: ();
+        @for $i from 1 through list.length($literal) {
+          @if list.nth($literal, $i) == $best {
+            $optimal: list.append($optimal, list.nth($vectors, $i));
+          }
+        }
+        @for $i from 1 through $count {
+          $expected: list.nth($optimal, $i);
+          @include assert-true("Lexicographic optimum unrank", study.segmentation-unrank($xs, $k, $i - 1) == $expected);
+          @include assert-true("Lexicographic optimum rank", study.segmentation-rank($xs, $k, $expected) == $i - 1);
+          $ordinal-controls: $ordinal-controls + 1;
+        }
+        @include assert-true("Ordinal after optimum class is rejected", study.segmentation-unrank($xs, $k, $count) == null);
+        $support: study.segmentation-boundary-support($xs, $k);
+        @for $boundary from 1 to $n {
+          $expected: 0;
+          @each $cuts in $optimal {
+            @if list.index($cuts, $boundary) != null { $expected: $expected + 1; }
+          }
+          @include assert-true("Exact optimum boundary support", list.nth($support, $boundary) == $expected);
+          $support-controls: $support-controls + 1;
+        }
         $populations: $populations + 1;
         $partitions: $partitions + list.length($literal);
         @if $count > 1 { $tied: $tied + 1; }
@@ -133,6 +168,17 @@ $endpoints: study.exact-segmentation((-32, 32), 1);
 @include assert-true("Exact segmentation extreme integer objective", map.get($endpoints, cost) == 56770560 and map.get($endpoints, scale) == 27720);
 @include assert-true("Exact segmentation rejects unsorted, fractional and invalid dimensions",
   study.exact-segmentation((2,1), 1) == null and study.exact-segmentation((0,0.5), 1) == null and study.exact-segmentation((1,2), 0) == null and study.exact-segmentation((1px,2px), 1) == null);
+
+@include assert-true("All 325 optimal ordinals and 672 boundary controls covered",
+  $ordinal-controls == 325 and $support-controls == 672);
+$hard-constant: (0,0,0,0,0,0,0,0,0,0,0,0);
+@each $rank in (0,1,231,460,461) {
+  $cuts: study.segmentation-unrank($hard-constant, 6, $rank);
+  @include assert-true("Hard labelled class rank inverse", study.segmentation-rank($hard-constant, 6, $cuts) == $rank);
+}
+@include assert-true("Hard uniform boundary support", study.segmentation-boundary-support($hard-constant, 6) == (210 210 210 210 210 210 210 210 210 210 210));
+@include assert-true("Reject suboptimal and duplicate cuts",
+  study.segmentation-rank((0,1,10), 2, (1,)) == null and study.segmentation-rank((0,1,2,3), 3, (1,1)) == null);
 
 .statistics-tests-passed {
   --status: "pass";
