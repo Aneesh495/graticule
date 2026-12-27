@@ -16,5 +16,21 @@ jobs:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
       - run: npm run verify
+      - name: Verify standalone scalar segmentation source and relocated archive
+        run: |
+          set -eu
+          python3 scripts/package_segmentation_study.py "$RUNNER_TEMP/segmentation-a.zip"
+          python3 scripts/package_segmentation_study.py "$RUNNER_TEMP/segmentation-b.zip"
+          cmp "$RUNNER_TEMP/segmentation-a.zip" "$RUNNER_TEMP/segmentation-b.zip"
+          python3 -m zipfile -e "$RUNNER_TEMP/segmentation-a.zip" "$RUNNER_TEMP/segmentation-installed"
+          python3 "$RUNNER_TEMP/segmentation-installed/scripts/package_segmentation_study.py" "$RUNNER_TEMP/segmentation-relocated.zip"
+          cmp "$RUNNER_TEMP/segmentation-a.zip" "$RUNNER_TEMP/segmentation-relocated.zip"
+          node_modules/.bin/sass test/study/acceptance.scss "$RUNNER_TEMP/segmentation-source.css" --no-source-map
+          node_modules/.bin/sass "$RUNNER_TEMP/segmentation-installed/test/study/acceptance.scss" "$RUNNER_TEMP/segmentation-installed.css" --no-source-map
+          cmp "$RUNNER_TEMP/segmentation-source.css" "$RUNNER_TEMP/segmentation-installed.css"
+          grep -Eq -- '--total-asserts: 2183;' "$RUNNER_TEMP/segmentation-installed.css"
+          cat "$RUNNER_TEMP/segmentation-installed.css"
+          sha256sum "$RUNNER_TEMP/segmentation-a.zip"
+          wc -c "$RUNNER_TEMP/segmentation-a.zip"
       - name: Exercise showroom keyboard controls in Chrome
         run: CHROME_BIN="$(command -v google-chrome)" node --test test/integration/showroom-keyboard.browser.js
