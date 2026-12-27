@@ -20,10 +20,7 @@ $-scale: 27720; // lcm(1,...,12)
   @return ( $length * $q - $s * $s ) * math.div($-scale, $length);
 }
 
-/// Minimum sum of within-block squared errors, with exact number of
-/// optimal cut sets. Equal labels remain distinct positions. The cost
-/// is in units of 1/27720. Invalid finite inputs return null.
-@function exact-segmentation($values, $blocks) {
+@function -prepare($values, $blocks) {
   $n: list.length($values);
   @if $n < 1 or $n > 12 or not -integer($blocks) or $blocks < 1 or $blocks > $n {
     @return null;
@@ -39,6 +36,11 @@ $-scale: 27720; // lcm(1,...,12)
     $squares: list.append($squares, list.nth($squares, -1) + $x * $x);
     $previous: $x;
   }
+  @return ($sum, $squares);
+}
+
+@function -prefix-cells($sum, $squares, $blocks) {
+  $n: list.length($sum) - 1;
   // Each cell records cost and multiplicity, not an arbitrary split.
   $cells: map.set((), (0, 0), (0, 1));
   @for $c from 1 through $blocks {
@@ -60,6 +62,126 @@ $-scale: 27720; // lcm(1,...,12)
       $cells: map.set($cells, ($end, $c), ($best, $count));
     }
   }
-  $result: map.get($cells, ($n, $blocks));
+  @return $cells;
+}
+
+/// Exact scaled minimum and number of equally optimal labelled cut sets.
+@function exact-segmentation($values, $blocks) {
+  $input: -prepare($values, $blocks);
+  @if $input == null { @return null; }
+  $cells: -prefix-cells(list.nth($input, 1), list.nth($input, 2), $blocks);
+  $result: map.get($cells, (list.length($values), $blocks));
   @return (cost: list.nth($result, 1), count: list.nth($result, 2), scale: $-scale);
+}
+
+@function -suffix-cells($sum, $squares, $blocks) {
+  $n: list.length($sum) - 1;
+  $cells: map.set((), ($n, 0), (0, 1));
+  @for $c from 1 through $blocks {
+    @for $start from ($n - $c) through 0 {
+      $best: null;
+      $count: 0;
+      @for $end from ($start + 1) through ($n - $c + 1) {
+        $tail: map.get($cells, ($end, $c - 1));
+        @if $tail != null {
+          $cost: -cost($sum, $squares, $start, $end) + list.nth($tail, 1);
+          @if $best == null or $cost < $best {
+            $best: $cost;
+            $count: list.nth($tail, 2);
+          } @else if $cost == $best {
+            $count: $count + list.nth($tail, 2);
+          }
+        }
+      }
+      $cells: map.set($cells, ($start, $c), ($best, $count));
+    }
+  }
+  @return $cells;
+}
+
+@function -branch-mass($sum, $squares, $cells, $start, $end, $remaining) {
+  $current: map.get($cells, ($start, $remaining));
+  $tail: map.get($cells, ($end, $remaining - 1));
+  @if $tail == null { @return 0; }
+  @if -cost($sum, $squares, $start, $end) + list.nth($tail, 1) != list.nth($current, 1) {
+    @return 0;
+  }
+  @return list.nth($tail, 2);
+}
+
+/// Zero-based lexicographic optimum cut ordinal. Empty list is valid for one block.
+@function segmentation-unrank($values, $blocks, $ordinal) {
+  $input: -prepare($values, $blocks);
+  @if $input == null or not -integer($ordinal) or $ordinal < 0 { @return null; }
+  $sum: list.nth($input, 1);
+  $squares: list.nth($input, 2);
+  $cells: -suffix-cells($sum, $squares, $blocks);
+  @if $ordinal >= list.nth(map.get($cells, (0, $blocks)), 2) { @return null; }
+  $start: 0;
+  $remaining: $blocks;
+  $cuts: ();
+  @while $remaining > 1 {
+    $chosen: null;
+    @for $end from ($start + 1) through (list.length($values) - $remaining + 1) {
+      @if $chosen == null {
+        $mass: -branch-mass($sum, $squares, $cells, $start, $end, $remaining);
+        @if $ordinal < $mass { $chosen: $end; }
+        @else { $ordinal: $ordinal - $mass; }
+      }
+    }
+    @if $chosen == null { @return null; }
+    $cuts: list.append($cuts, $chosen);
+    $start: $chosen;
+    $remaining: $remaining - 1;
+  }
+  @return $cuts;
+}
+
+/// Rank a labelled optimal cut set; reject invalid or suboptimal cuts.
+@function segmentation-rank($values, $blocks, $cuts) {
+  $input: -prepare($values, $blocks);
+  @if $input == null or list.length($cuts) != $blocks - 1 { @return null; }
+  $sum: list.nth($input, 1);
+  $squares: list.nth($input, 2);
+  $cells: -suffix-cells($sum, $squares, $blocks);
+  $start: 0;
+  $remaining: $blocks;
+  $rank: 0;
+  @each $cut in $cuts {
+    @if not -integer($cut) or $cut <= $start or $cut > list.length($values) - $remaining + 1 {
+      @return null;
+    }
+    @for $end from ($start + 1) to $cut {
+      $rank: $rank + -branch-mass($sum, $squares, $cells, $start, $end, $remaining);
+    }
+    @if -branch-mass($sum, $squares, $cells, $start, $cut, $remaining) == 0 { @return null; }
+    $start: $cut;
+    $remaining: $remaining - 1;
+  }
+  @return $rank;
+}
+
+/// For every possible boundary position, count optimal cuts containing it.
+@function segmentation-boundary-support($values, $blocks) {
+  $input: -prepare($values, $blocks);
+  @if $input == null { @return null; }
+  $sum: list.nth($input, 1);
+  $squares: list.nth($input, 2);
+  $n: list.length($values);
+  $prefix: -prefix-cells($sum, $squares, $blocks);
+  $suffix: -suffix-cells($sum, $squares, $blocks);
+  $optimum: list.nth(map.get($prefix, ($n, $blocks)), 1);
+  $support: ();
+  @for $cut from 1 to $n {
+    $mass: 0;
+    @for $c from 1 to $blocks {
+      $left: map.get($prefix, ($cut, $c));
+      $right: map.get($suffix, ($cut, $blocks - $c));
+      @if $left != null and $right != null and list.nth($left, 1) + list.nth($right, 1) == $optimum {
+        $mass: $mass + list.nth($left, 2) * list.nth($right, 2);
+      }
+    }
+    $support: list.append($support, $mass);
+  }
+  @return $support;
 }
