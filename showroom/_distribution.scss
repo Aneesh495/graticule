@@ -1,0 +1,37 @@
+// Compile-time data ownership: the browser merely selects a precomputed profile.
+// All values are synthetic and dimensionless. No runtime density estimation.
+@use "sass:map";
+@use "sass:list";
+@use "../scss/charts" as ch;
+@use "../scss/statistics" as st;
+@use "../scss/scales" as sc;
+@use "../scss/emitter" as emit;
+
+$profiles: (
+  "clustered": (40, 44, 45, 45, 46, 49, 50, 51, 54, 56, 58, 60),
+  "two-peaks": (18, 19, 20, 20, 21, 22, 75, 78, 80, 80, 81, 84),
+  "skewed": (15, 15, 16, 18, 20, 22, 25, 31, 40, 53, 65, 78)
+);
+
+// Common visual domain includes all three profiles' three-bandwidth tails.
+// Width is normalized by each curve's own peak, not comparable absolute density.
+$scale: sc.scale-linear((-60, 160), (130, 10));
+
+@mixin profiles {
+  @each $name, $values in $profiles {
+    $geometry: ch.violin-geometry($values, $scale, 160, 65, 32);
+    $polygon: map.get($geometry, "polygon");
+    $path: emit.polyline-to-svg-path($polygon, true, 4);
+    .density-profile--#{$name} {
+      --native-path: #{$path};
+      --native-count: #{list.length($values)};
+      --native-bandwidth: #{st.silverman-bandwidth($values)};
+      --native-domain-min: -60;
+      --native-domain-max: 160;
+
+      .density-outline {
+        d: path("#{$path}");
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@
 // and analytical vector graphics presentation.
 
 @use "../scss/graticule" as *;
+@use "distribution" as density;
 
 :root {
   --bg-deep: #050811;
@@ -437,3 +438,46 @@ body {
     }
   }
 }
+
+
+// Native density explorer: radios work without JavaScript. The CSS path
+// and inherited coordinate string are both compiled from the same geometry.
+.density-selector {
+  border: 0;
+  min-width: 0;
+
+  legend, label, figcaption, .density-note {
+    color: var(--text-dim);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  label {
+    display: inline-block;
+    margin: 6px 8px 6px 2px;
+  }
+
+  input {
+    accent-color: var(--accent-indigo);
+  }
+
+  .density-profile {
+    display: none;
+    margin: 0;
+  }
+
+  #density-clustered:checked ~ .density-results .density-profile--clustered,
+  #density-two-peaks:checked ~ .density-results .density-profile--two-peaks,
+  #density-skewed:checked ~ .density-results .density-profile--skewed {
+    display: block;
+  }
+
+  figcaption {
+    margin-top: 4px;
+  }
+
+  .density-note {
+    margin-top: 8px;
+  }
+}
+@include density.profiles;

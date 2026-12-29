@@ -25,8 +25,8 @@
         <span class="telemetry-value">20 Models</span>
       </div>
       <div class="telemetry-item">
-        <span class="telemetry-label">Assertions</span>
-        <span class="telemetry-value">159 Verified</span>
+        <span class="telemetry-label">Geometry</span>
+        <span class="telemetry-value">Sass compiled</span>
       </div>
       <div class="telemetry-item">
         <span class="telemetry-label">Precision</span>
@@ -151,23 +151,66 @@
         </div>
       </div>
 
-      <!-- Analytical Graphics: Mirrored KDE Violin -->
+      <!-- Native compile-time analytical geometry, synthetic observations only -->
       <div class="sidebar-panel">
         <div class="panel-heading">
           Distribution Analysis
           <span style="font-size: 10px; color: var(--accent-indigo);">Gaussian KDE</span>
         </div>
-        <div class="analytics-preview-box">
-          <svg viewBox="0 0 320 80" width="100%" height="70">
-            <!-- Mirrored Violin Outline -->
-            <path d="M 20 40 C 60 15, 100 10, 160 25 C 220 10, 260 25, 300 40 C 260 55, 220 70, 160 55 C 100 70, 60 65, 20 40 Z" fill="rgba(99, 102, 241, 0.2)" stroke="#6366f1" stroke-width="1.5" />
-            <!-- Median Marker -->
-            <line x1="160" y1="25" x2="160" y2="55" stroke="#ffffff" stroke-width="2" />
-            <!-- Quartile Points -->
-            <circle cx="110" cy="40" r="3" fill="#38bdf8" />
-            <circle cx="210" cy="40" r="3" fill="#38bdf8" />
-          </svg>
-        </div>
+        <fieldset class="density-selector">
+          <legend>Compare synthetic samples</legend>
+          <input type="radio" name="density-profile" id="density-clustered" checked><label for="density-clustered">Clustered</label>
+          <input type="radio" name="density-profile" id="density-two-peaks"><label for="density-two-peaks">Two peaks</label>
+          <input type="radio" name="density-profile" id="density-skewed"><label for="density-skewed">Right-skewed</label>
+          <div class="density-results">
+            <figure class="density-profile density-profile--clustered" data-samples="40, 44, 45, 45, 46, 49, 50, 51, 54, 56, 58, 60">
+              <div class="analytics-preview-box">
+                <svg viewBox="0 0 320 150" role="img" aria-label="Clustered synthetic density profile">
+                  <line x1="160" y1="10" x2="160" y2="130" stroke="#475569" stroke-dasharray="3 4"/>
+                  <g fill="none" stroke="#334155">
+                    <path d="M 82 10 H 238 M 82 70 H 238 M 82 130 H 238"/>
+                  </g>
+                  <g fill="#94a3b8" font-size="10" text-anchor="end">
+                    <text x="75" y="14">160</text><text x="75" y="74">50</text><text x="75" y="134">-60</text>
+                  </g>
+                  <path class="density-outline graticule-violin-fill" data-native-density />
+                </svg>
+              </div>
+              <figcaption>Clustered: 12 synthetic observations. Values: 40, 44, 45, 45, 46, 49, 50, 51, 54, 56, 58, 60.</figcaption>
+            </figure>
+            <figure class="density-profile density-profile--two-peaks" data-samples="18, 19, 20, 20, 21, 22, 75, 78, 80, 80, 81, 84">
+              <div class="analytics-preview-box">
+                <svg viewBox="0 0 320 150" role="img" aria-label="Two peaks synthetic density profile">
+                  <line x1="160" y1="10" x2="160" y2="130" stroke="#475569" stroke-dasharray="3 4"/>
+                  <g fill="none" stroke="#334155">
+                    <path d="M 82 10 H 238 M 82 70 H 238 M 82 130 H 238"/>
+                  </g>
+                  <g fill="#94a3b8" font-size="10" text-anchor="end">
+                    <text x="75" y="14">160</text><text x="75" y="74">50</text><text x="75" y="134">-60</text>
+                  </g>
+                  <path class="density-outline graticule-violin-fill" data-native-density />
+                </svg>
+              </div>
+              <figcaption>Two peaks: 12 synthetic observations. Values: 18, 19, 20, 20, 21, 22, 75, 78, 80, 80, 81, 84.</figcaption>
+            </figure>
+            <figure class="density-profile density-profile--skewed" data-samples="15, 15, 16, 18, 20, 22, 25, 31, 40, 53, 65, 78">
+              <div class="analytics-preview-box">
+                <svg viewBox="0 0 320 150" role="img" aria-label="Right-skewed synthetic density profile">
+                  <line x1="160" y1="10" x2="160" y2="130" stroke="#475569" stroke-dasharray="3 4"/>
+                  <g fill="none" stroke="#334155">
+                    <path d="M 82 10 H 238 M 82 70 H 238 M 82 130 H 238"/>
+                  </g>
+                  <g fill="#94a3b8" font-size="10" text-anchor="end">
+                    <text x="75" y="14">160</text><text x="75" y="74">50</text><text x="75" y="134">-60</text>
+                  </g>
+                  <path class="density-outline graticule-violin-fill" data-native-density />
+                </svg>
+              </div>
+              <figcaption>Right-skewed: 12 synthetic observations. Values: 15, 15, 16, 18, 20, 22, 25, 31, 40, 53, 65, 78.</figcaption>
+            </figure>
+          </div>
+          <p class="density-note">Sass compiled 32 Gaussian slices per profile using Silverman bandwidth. Common value axis; each violin width is normalized to its own peak.</p>
+        </fieldset>
       </div>
 
       <!-- Telemetry Event Console Log -->
@@ -183,7 +226,7 @@
           </div>
           <div class="log-entry">
             <span class="log-time">[00:00:00.012]</span>
-            <span class="log-msg">159 compile-time assertions verified</span>
+            <span class="log-msg">Native analytical geometry loaded</span>
           </div>
           <div class="log-entry">
             <span class="log-time">[00:00:00.045]</span>

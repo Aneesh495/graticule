@@ -58,6 +58,25 @@ test('keyboard users can reach and select projections in the showroom', { timeou
   assert.equal(await second.getAttribute('aria-pressed'), 'false');
   await page.locator('#hero-canvas svg').waitFor();
 
+  const clustered = page.locator('.density-profile--clustered');
+  const twoPeaks = page.locator('.density-profile--two-peaks');
+  const skewed = page.locator('.density-profile--skewed');
+  const firstGeometry = await clustered.locator('[data-native-density]').getAttribute('d');
+  assert.ok(firstGeometry?.startsWith('M '), 'native path installed from CSS');
+  assert.ok(await clustered.isVisible());
+  assert.equal(await twoPeaks.isVisible(), false);
+  const densityRadio = page.locator('#density-clustered');
+  await densityRadio.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await twoPeaks.isVisible());
+  assert.equal(await clustered.isVisible(), false);
+  const secondGeometry = await twoPeaks.locator('[data-native-density]').getAttribute('d');
+  assert.notEqual(secondGeometry, firstGeometry);
+  assert.ok(await twoPeaks.locator('[data-native-density]').evaluate(el => el.getTotalLength()) > 0);
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await skewed.isVisible());
+  assert.notEqual(await skewed.locator('[data-native-density]').getAttribute('d'), secondGeometry);
+
   const secondImage = await second.locator('img').getAttribute('src');
   await page.route(url => url.pathname.endsWith(secondImage.replace(/^\.\//, '')), route =>
     route.fulfill({ status: 404, body: 'Resource not found' }));
