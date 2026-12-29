@@ -15,26 +15,26 @@
         <span class="logo-icon"></span>
         GRATICULE
       </div>
-      <span class="brand-tag">v1.0.0</span>
+      <span id="build-version" class="brand-tag">Version unavailable</span>
       <span class="brand-tag">Pure Sass Engine</span>
     </div>
 
     <div class="nav-telemetry">
       <div class="telemetry-item">
         <span class="telemetry-label">Projections</span>
-        <span class="telemetry-value">20 Models</span>
+        <span id="manifest-count" class="telemetry-value">Loading</span>
       </div>
       <div class="telemetry-item">
         <span class="telemetry-label">Geometry</span>
         <span class="telemetry-value">Sass compiled</span>
       </div>
       <div class="telemetry-item">
-        <span class="telemetry-label">Precision</span>
-        <span class="telemetry-value">1e-5 Strict</span>
+        <span class="telemetry-label">Native checks</span>
+        <span id="build-assertions" class="telemetry-value">Not loaded</span>
       </div>
       <div class="telemetry-item">
-        <span class="telemetry-label">Runtime JS</span>
-        <span class="telemetry-value">0 KB Math</span>
+        <span class="telemetry-label">Build receipt</span>
+        <span id="build-compiler" class="telemetry-value">Not loaded</span>
       </div>
     </div>
   </header>
@@ -73,7 +73,7 @@
       <section class="gallery-section">
         <h3>
           Supported Cartographic Projections
-          <span style="font-size: 11px; color: var(--accent-cyan); font-family: ui-monospace, monospace;">20 Models Available</span>
+          <span style="font-size: 11px; color: var(--accent-cyan); font-family: ui-monospace, monospace;"><span id="gallery-count">Loading</span></span>
         </h3>
         <div id="gallery-grid" class="projections-grid"></div>
       </section>
@@ -234,26 +234,16 @@
         </fieldset>
       </div>
 
-      <!-- Telemetry Event Console Log -->
+      <!-- Actual build provenance and browser events -->
       <div class="sidebar-panel">
         <div class="panel-heading">
-          Compiler Telemetry
-          <span style="font-size: 10px; color: var(--accent-emerald);">Live Feed</span>
+          Compiler evidence
+          <span style="font-size: 10px; color: var(--accent-emerald);">Build receipt</span>
         </div>
-        <div id="telemetry-log" class="telemetry-log">
-          <div class="log-entry">
-            <span class="log-time">[00:00:00.000]</span>
-            <span class="log-msg">Graticule Kernel initialized</span>
-          </div>
-          <div class="log-entry">
-            <span class="log-time">[00:00:00.012]</span>
-            <span class="log-msg">Native analytical geometry loaded</span>
-          </div>
-          <div class="log-entry">
-            <span class="log-time">[00:00:00.045]</span>
-            <span class="log-msg">20 projection models mounted</span>
-          </div>
-        </div>
+        <p id="build-receipt-status" class="chart-note" role="status">Build receipt not loaded.</p>
+        <a class="chart-note" href="assets/compiler-receipt.json">Full compiler receipt (JSON)</a>
+        <div class="panel-heading" style="margin-top: 12px">Session activity</div>
+        <div id="telemetry-log" class="telemetry-log" role="log" aria-label="Browser session events"></div>
       </div>
     </aside>
   </main>
