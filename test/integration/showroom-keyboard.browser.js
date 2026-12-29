@@ -61,9 +61,12 @@ test('keyboard users can reach and select projections in the showroom', { timeou
   const clustered = page.locator('.density-profile--clustered');
   const twoPeaks = page.locator('.density-profile--two-peaks');
   const skewed = page.locator('.density-profile--skewed');
+  const outlier = page.locator('.density-profile--outlier');
   const firstGeometry = await clustered.locator('[data-native-density]').getAttribute('d');
   assert.ok(firstGeometry?.startsWith('M '), 'native path installed from CSS');
   assert.ok(await clustered.isVisible());
+  assert.match(await clustered.locator('[data-native-summary]').textContent(), /Q1 45; median 49.5; Q3 54.5/);
+  assert.ok(await clustered.locator('[data-native-geometry="box"]').evaluate(el=>el.getTotalLength())>0);
   assert.equal(await twoPeaks.isVisible(), false);
   const densityRadio = page.locator('#density-clustered');
   await densityRadio.focus();
@@ -76,6 +79,16 @@ test('keyboard users can reach and select projections in the showroom', { timeou
   await page.keyboard.press('ArrowRight');
   assert.ok(await skewed.isVisible());
   assert.notEqual(await skewed.locator('[data-native-density]').getAttribute('d'), secondGeometry);
+  assert.notEqual(await skewed.locator('[data-native-geometry="median"]').getAttribute('d'),
+    await clustered.locator('[data-native-geometry="median"]').getAttribute('d'));
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await outlier.isVisible());
+  assert.equal(await skewed.isVisible(), false);
+  assert.equal(await outlier.locator('[data-native-summary]').textContent(), 'Q1 20; median 20; Q3 20; whiskers 20 to 20; min 20; max 55; outliers 1');
+  assert.ok(await outlier.locator('[data-native-geometry="outliers"]').evaluate(el=>el.getTotalLength())>0);
+  assert.equal(await clustered.locator('[data-native-geometry="outliers"]').getAttribute('d'), null);
+  await page.keyboard.press('ArrowLeft');
+  assert.ok(await skewed.isVisible());
 
   const secondImage = await second.locator('img').getAttribute('src');
   await page.route(url => url.pathname.endsWith(secondImage.replace(/^\.\//, '')), route =>

@@ -6,28 +6,75 @@
 @use "../scss/statistics" as st;
 @use "../scss/scales" as sc;
 @use "../scss/emitter" as emit;
+@use "../scss/math" as m;
 
 $profiles: (
   "clustered": (40, 44, 45, 45, 46, 49, 50, 51, 54, 56, 58, 60),
   "two-peaks": (18, 19, 20, 20, 21, 22, 75, 78, 80, 80, 81, 84),
-  "skewed": (15, 15, 16, 18, 20, 22, 25, 31, 40, 53, 65, 78)
+  "skewed": (15, 15, 16, 18, 20, 22, 25, 31, 40, 53, 65, 78),
+  "outlier": (20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 55)
 );
 
-// Common visual domain includes all three profiles' three-bandwidth tails.
+// Common visual domain includes all profiles' three-bandwidth tails.
 // Width is normalized by each curve's own peak, not comparable absolute density.
 $scale: sc.scale-linear((-60, 160), (130, 10));
+
+// Geometry stays owned by the native boxplot API. The browser receives
+// only completed path strings and a human-readable native summary.
+@function box-path($box) {
+  $rect: map.get($box, "box-rect");
+  $x: map.get($rect, "x");
+  $y: map.get($rect, "y");
+  $right: $x + map.get($rect, "width");
+  $bottom: $y + map.get($rect, "height");
+  $path: emit.polyline-to-svg-path((m.vec2($x, $y), m.vec2($right, $y),
+      m.vec2($right, $bottom), m.vec2($x, $bottom)), true, 4);
+  @each $part in ("whisker-top", "whisker-bottom", "serif-top", "serif-bottom") {
+    $path: "#{$path} #{emit.polyline-to-svg-path(map.get($box, $part), false, 4)}";
+  }
+  @return $path;
+}
+
+@function outlier-path($box) {
+  $path: "";
+  @each $point in map.get($box, "outliers") {
+    $x: map.get($point, "x");
+    $y: map.get($point, "y");
+    $diamond: emit.polyline-to-svg-path((m.vec2($x, $y - 2), m.vec2($x + 2, $y),
+        m.vec2($x, $y + 2), m.vec2($x - 2, $y)), true, 4);
+    @if $path == "" { $path: $diamond; }
+    @else { $path: "#{$path} #{$diamond}"; }
+  }
+  @return $path;
+}
 
 @mixin profiles {
   @each $name, $values in $profiles {
     $geometry: ch.violin-geometry($values, $scale, 160, 65, 32);
     $polygon: map.get($geometry, "polygon");
     $path: emit.polyline-to-svg-path($polygon, true, 4);
+    $box: ch.boxplot-geometry($values, $scale, 160, 20, 12);
+    $summary: map.get($box, "summary");
+    $box-path: box-path($box);
+    $median-path: emit.polyline-to-svg-path(map.get($box, "median-line"), false, 4);
+    $outliers-path: outlier-path($box);
     .density-profile--#{$name} {
       --native-path: #{$path};
       --native-count: #{list.length($values)};
       --native-bandwidth: #{st.silverman-bandwidth($values)};
       --native-domain-min: -60;
       --native-domain-max: 160;
+      --native-box: #{$box-path};
+      --native-median: #{$median-path};
+      --native-summary: "Q1 #{map.get($summary, 'q1')}; median #{map.get($summary, 'median')}; Q3 #{map.get($summary, 'q3')}; whiskers #{map.get($summary, 'whisker-low')} to #{map.get($summary, 'whisker-high')}; min #{map.get($summary, 'min')}; max #{map.get($summary, 'max')}; outliers #{list.length(map.get($box, 'outliers'))}";
+      @if $outliers-path == "" { --native-outliers: none; }
+      @else { --native-outliers: #{$outliers-path}; }
+      .density-box { d: path("#{$box-path}"); }
+      .density-median { d: path("#{$median-path}"); }
+      .density-outliers {
+        @if $outliers-path == "" { d: none; }
+        @else { d: path("#{$outliers-path}"); }
+      }
 
       .density-outline {
         d: path("#{$path}");
