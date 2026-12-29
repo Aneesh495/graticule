@@ -93,6 +93,48 @@
   @return math.div($sum, $n * $h);
 }
 
+/// Collapse adjacent equal observations once for a whole density curve.
+/// Sass number equality is tolerant; also check the difference in bandwidth
+/// units at a much finer scale so nearby observations at narrow bandwidths
+/// are never accidentally treated as interchangeable.
+@function kde-group-runs($sorted, $h) {
+  $groups: ();
+  $current: null;
+  $count: 0;
+  @each $value in $sorted {
+    $same: false;
+    @if $count > 0 and $value == $current {
+      $scaled-difference: math.div($value - $current, $h) * 1000000000000;
+      $same: $scaled-difference == 0;
+    }
+    @if $same {
+      $count: $count + 1;
+    } @else {
+      @if $count > 0 {
+        $groups: list.append($groups, ($current, $count));
+      }
+      $current: $value;
+      $count: 1;
+    }
+  }
+  @if $count > 0 {
+    $groups: list.append($groups, ($current, $count));
+  }
+  @return $groups;
+}
+
+// Gaussian curve evaluation uses the same kernel as kde-eval, once per
+// equal-value run. The denominator still counts every original observation.
+@function -kde-eval-groups($groups, $n, $x, $h) {
+  $sum: 0;
+  @each $group in $groups {
+    $u: math.div($x - list.nth($group, 1), $h);
+    $k-val: 0.3989422804014327 * m.exp(-0.5 * $u * $u);
+    $sum: $sum + list.nth($group, 2) * $k-val;
+  }
+  @return math.div($sum, $n * $h);
+}
+
 /// Generates a dense list of (x, density) points spanning the data support.
 /// @param {List} $data - Array of numeric samples
 /// @param {Number} $num-points - Number of evaluation points (default 32)
@@ -119,10 +161,16 @@
   $span: $end-x - $start-x;
   $step: math.div($span, $num-points - 1);
 
+  $groups: kde-group-runs($sorted, $h);
   $curve: ();
   @for $i from 0 through ($num-points - 1) {
     $x-val: $start-x + ($i * $step);
-    $dens: kde-eval($sorted, $x-val, $h, "gaussian");
+    $dens: 0;
+    @if list.length($groups) == $n {
+      $dens: kde-eval($sorted, $x-val, $h, "gaussian");
+    } @else {
+      $dens: -kde-eval-groups($groups, $n, $x-val, $h);
+    }
     $curve: list.append($curve, m.vec2($x-val, $dens));
   }
 
