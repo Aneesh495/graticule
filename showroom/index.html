@@ -106,49 +106,42 @@
         </div>
       </div>
 
-      <!-- Analytical Graphics: Financial Candlesticks -->
-      <div class="sidebar-panel">
+      <!-- Native analytical candle and rolling-window geometry, fictional values only -->
+      <div class="sidebar-panel synthetic-candles">
         <div class="panel-heading">
-          Financial Telemetry
-          <span style="font-size: 10px; color: var(--accent-emerald);">OHLC + 20 SMA</span>
+          Synthetic OHLC
+          <span style="font-size: 10px; color: var(--accent-emerald);">SMA 3 · 2 SD</span>
         </div>
         <div class="analytics-preview-box">
-          <svg viewBox="0 0 320 100" width="100%" height="90">
-            <!-- Bollinger Band Area -->
-            <path d="M 10 30 Q 80 20 160 35 T 310 25 L 310 75 Q 230 85 160 65 T 10 70 Z" fill="rgba(56, 189, 248, 0.08)" stroke="rgba(56, 189, 248, 0.3)" stroke-width="1" />
-            <!-- SMA Line -->
-            <path d="M 10 50 Q 80 35 160 50 T 310 45" fill="none" stroke="#f59e0b" stroke-width="1.5" />
-            <!-- Sample Candlesticks -->
-            <g transform="translate(20, 0)">
-              <line x1="10" y1="25" x2="10" y2="75" stroke="#10b981" stroke-width="1" />
-              <rect x="6" y="35" width="8" height="25" fill="#10b981" rx="1" />
+          <svg viewBox="0 0 320 100" role="img" aria-label="Seven synthetic dimensionless observations with native OHLC candlesticks, three-observation moving average and volatility band">
+            <g fill="none" stroke="#334155"><path d="M 18 12 H 292 M 18 49 H 292 M 18 86 H 292"/></g>
+            <g fill="#94a3b8" font-size="8" text-anchor="end">
+              <text x="315" y="15">100</text><text x="315" y="52">50</text><text x="315" y="89">0</text>
             </g>
-            <g transform="translate(60, 0)">
-              <line x1="10" y1="20" x2="10" y2="70" stroke="#ef4444" stroke-width="1" />
-              <rect x="6" y="30" width="8" height="30" fill="#ef4444" rx="1" />
-            </g>
-            <g transform="translate(100, 0)">
-              <line x1="10" y1="30" x2="10" y2="85" stroke="#10b981" stroke-width="1" />
-              <rect x="6" y="40" width="8" height="35" fill="#10b981" rx="1" />
-            </g>
-            <g transform="translate(140, 0)">
-              <line x1="10" y1="15" x2="10" y2="65" stroke="#10b981" stroke-width="1" />
-              <rect x="6" y="25" width="8" height="25" fill="#10b981" rx="1" />
-            </g>
-            <g transform="translate(180, 0)">
-              <line x1="10" y1="20" x2="10" y2="70" stroke="#ef4444" stroke-width="1" />
-              <rect x="6" y="28" width="8" height="28" fill="#ef4444" rx="1" />
-            </g>
-            <g transform="translate(220, 0)">
-              <line x1="10" y1="10" x2="10" y2="60" stroke="#10b981" stroke-width="1" />
-              <rect x="6" y="18" width="8" height="32" fill="#10b981" rx="1" />
-            </g>
-            <g transform="translate(260, 0)">
-              <line x1="10" y1="15" x2="10" y2="65" stroke="#10b981" stroke-width="1" />
-              <rect x="6" y="22" width="8" height="24" fill="#10b981" rx="1" />
-            </g>
+            <path class="candle-band" data-native-geometry="band" fill="#38bdf8" fill-opacity=".08" stroke="#38bdf8" stroke-opacity=".3"/>
+            <path class="candle-sma" data-native-geometry="sma" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+            <path class="candle-wick" data-native-geometry="wick" fill="none" stroke="#94a3b8" stroke-width="1"/>
+            <path class="candle-up" data-native-geometry="up" fill="#0f172a" stroke="#34d399" stroke-width="1.4"/>
+            <path class="candle-down" data-native-geometry="down" fill="#ef4444" stroke="#ef4444" stroke-width="1"/>
+            <path class="candle-doji" data-native-geometry="doji" fill="#e2e8f0" stroke="#e2e8f0" stroke-width=".5"/>
           </svg>
         </div>
+        <p class="chart-note">Synthetic dimensionless inputs, not market data. Hollow = rising, filled = falling, white = unchanged. Gold is the mean; blue is ±2 population standard deviations. Both start at the third observation.</p>
+        <details class="chart-source">
+          <summary>Seven source observations</summary>
+          <table aria-label="Fictional OHLC source values">
+            <thead><tr><th scope="col">#</th><th scope="col">O</th><th scope="col">H</th><th scope="col">L</th><th scope="col">C</th></tr></thead>
+            <tbody>
+                <tr data-ohlc="32,48,25,42"><th scope="row">1</th><td>32</td><td>48</td><td>25</td><td>42</td></tr>
+                <tr data-ohlc="43,52,30,38"><th scope="row">2</th><td>43</td><td>52</td><td>30</td><td>38</td></tr>
+                <tr data-ohlc="39,61,35,55"><th scope="row">3</th><td>39</td><td>61</td><td>35</td><td>55</td></tr>
+                <tr data-ohlc="55,62,48,55"><th scope="row">4</th><td>55</td><td>62</td><td>48</td><td>55</td></tr>
+                <tr data-ohlc="58,66,39,44"><th scope="row">5</th><td>58</td><td>66</td><td>39</td><td>44</td></tr>
+                <tr data-ohlc="45,75,40,68"><th scope="row">6</th><td>45</td><td>75</td><td>40</td><td>68</td></tr>
+                <tr data-ohlc="70,77,56,60"><th scope="row">7</th><td>70</td><td>77</td><td>56</td><td>60</td></tr>
+            </tbody>
+          </table>
+        </details>
       </div>
 
       <!-- Native compile-time analytical geometry, synthetic observations only -->

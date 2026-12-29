@@ -1,0 +1,91 @@
+// Native OHLC and rolling-band demonstration, fictional dimensionless values.
+@use "sass:map";
+@use "sass:list";
+@use "../scss/charts" as ch;
+@use "../scss/scales" as sc;
+@use "../scss/math" as m;
+@use "../scss/emitter" as emit;
+
+$candles: (
+  ("open": 32, "high": 48, "low": 25, "close": 42),
+  ("open": 43, "high": 52, "low": 30, "close": 38),
+  ("open": 39, "high": 61, "low": 35, "close": 55),
+  ("open": 55, "high": 62, "low": 48, "close": 55),
+  ("open": 58, "high": 66, "low": 39, "close": 44),
+  ("open": 45, "high": 75, "low": 40, "close": 68),
+  ("open": 70, "high": 77, "low": 56, "close": 60)
+);
+$scale: sc.scale-linear((0, 100), (86, 12));
+$window: 3;
+
+@function append-path($old, $new) {
+  @if $old == "" { @return $new; }
+  @return "#{$old} #{$new}";
+}
+
+@function body-path($rect) {
+  $x: map.get($rect, "x");
+  $y: map.get($rect, "y");
+  $right: $x + map.get($rect, "width");
+  $bottom: $y + map.get($rect, "height");
+  @return emit.polyline-to-svg-path((m.vec2($x, $y), m.vec2($right, $y),
+    m.vec2($right, $bottom), m.vec2($x, $bottom)), true, 4);
+}
+
+@mixin chart {
+  $wick: "";
+  $up: "";
+  $down: "";
+  $doji: "";
+  $closes: ();
+  @for $i from 1 through list.length($candles) {
+    $candle: list.nth($candles, $i);
+    $x: 30 + 40 * ($i - 1);
+    $g: ch.candle-geometry($candle, $scale, $x, 10);
+    $wick: append-path($wick, emit.polyline-to-svg-path((map.get($g, "wick-top"), map.get($g, "wick-bottom")), false, 4));
+    $body: body-path(map.get($g, "body-rect"));
+    @if map.get($candle, "open") == map.get($candle, "close") {
+      $doji: append-path($doji, $body);
+    } @else if map.get($g, "is-bullish") {
+      $up: append-path($up, $body);
+    } @else {
+      $down: append-path($down, $body);
+    }
+    $closes: list.append($closes, map.get($candle, "close"));
+  }
+
+  $bands: ch.calculate-bollinger-bands($closes, $window, 2);
+  $sma: ();
+  $upper: ();
+  $lower: ();
+  // The library fills warmup positions with close values. Do not present
+  // those as complete rolling windows: render only indices >= window.
+  @for $i from $window through list.length($candles) {
+    $x: 30 + 40 * ($i - 1);
+    $sma: list.append($sma, m.vec2($x, sc.scale-apply($scale, list.nth(map.get($bands, "middle"), $i))));
+    $upper: list.append($upper, m.vec2($x, sc.scale-apply($scale, list.nth(map.get($bands, "upper"), $i))));
+    $lower: list.append($lower, m.vec2($x, sc.scale-apply($scale, list.nth(map.get($bands, "lower"), $i))));
+  }
+  $polygon: $upper;
+  @for $i from list.length($lower) through 1 {
+    $polygon: list.append($polygon, list.nth($lower, $i));
+  }
+  $sma-path: emit.polyline-to-svg-path($sma, false, 4);
+  $band-path: emit.polyline-to-svg-path($polygon, true, 4);
+
+  .synthetic-candles {
+    --native-wick: #{$wick};
+    --native-up: #{$up};
+    --native-down: #{$down};
+    --native-doji: #{$doji};
+    --native-sma: #{$sma-path};
+    --native-band: #{$band-path};
+    --native-window: #{$window};
+    .candle-wick { d: path("#{$wick}"); }
+    .candle-up { d: path("#{$up}"); }
+    .candle-down { d: path("#{$down}"); }
+    .candle-doji { d: path("#{$doji}"); }
+    .candle-sma { d: path("#{$sma-path}"); }
+    .candle-band { d: path("#{$band-path}"); }
+  }
+}
