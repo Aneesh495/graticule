@@ -6,6 +6,7 @@
 @use "sass:map";
 @use "../../scss/math" as m;
 @use "../../scss/statistics" as st;
+@use "../../scss/statistics/kde" as kde;
 @use "../study/exact_segmentation_test" as exact;
 
 $assertion-count: 0;
@@ -66,6 +67,42 @@ $kde-val-center: st.kde-eval($sample-data, 0, 0.5, "gaussian");
 $kde-val-tail: st.kde-eval($sample-data, 10, 0.5, "gaussian");
 @include assert-true("KDE peak at mode > tail", $kde-val-center > $kde-val-tail);
 @include assert-true("KDE probability density is strictly positive", $kde-val-center > 0);
+
+// Check the actual public curve, not just the compression helper.
+$repeated: ();
+@for $sample from 1 through 8 {
+  @each $v in (-2, 0, 1, 4) {
+    $repeated: list.append($repeated, $v);
+  }
+}
+$sorted-repeated: (-2, -2, -2, -2, -2, -2, -2, -2, 0, 0, 0, 0, 0, 0, 0, 0,
+  1, 1, 1, 1, 1, 1, 1, 1, 4, 4, 4, 4, 4, 4, 4, 4);
+@include assert-equal("KDE run grouping retains four distinct values", list.length(kde.kde-group-runs($sorted-repeated, 0.75)), 4, 0);
+@include assert-equal("KDE Gaussian evaluation work for repeated curve", list.length(kde.kde-group-runs($sorted-repeated, 0.75)) * 16, 64, 0);
+$curve: st.kde-curve($repeated, 16, 0.75);
+@include assert-equal("KDE weighted curve length", list.length($curve), 16, 0);
+@each $point in $curve {
+  $x: map.get($point, "x");
+  @include assert-equal("KDE weighted curve equals literal density", map.get($point, "y"),
+    st.kde-eval($sorted-repeated, $x, 0.75), 1e-9);
+}
+$unique-data: (-5, -2.5, -1, 0, 1, 2.5, 5);
+@include assert-equal("KDE no-benefit unique control retains every value", list.length(kde.kde-group-runs($unique-data, 0.75)), 7, 0);
+@each $point in st.kde-curve($unique-data, 8, 0.75) {
+  @include assert-equal("KDE unique curve remains literal", map.get($point, "y"),
+    st.kde-eval($unique-data, map.get($point, "x"), 0.75), 1e-9);
+}
+// Values that Sass may compare as equal at ordinary decimal precision can
+// still be distinct in units of a very narrow bandwidth.
+$near-data: (0, 0.00000000001, 0.00000000002);
+@include assert-equal("KDE narrow bandwidth preserves near-value controls",
+  list.length(kde.kde-group-runs($near-data, 0.0000000001)), 3, 0);
+$auto-curve: st.kde-curve($repeated, 6);
+$auto-h: kde.silverman-bandwidth($sorted-repeated);
+@each $point in $auto-curve {
+  @include assert-equal("KDE automatic bandwidth retains literal density", map.get($point, "y"),
+    st.kde-eval($sorted-repeated, map.get($point, "x"), $auto-h), 1e-9);
+}
 
 $assertion-count: $assertion-count + exact.$assertion-count;
 
