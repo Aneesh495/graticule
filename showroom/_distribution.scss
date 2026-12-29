@@ -61,6 +61,7 @@ $scale: sc.scale-linear((-60, 160), (130, 10));
     .density-profile--#{$name} {
       --native-path: #{$path};
       --native-count: #{list.length($values)};
+      --native-samples: #{$values};
       --native-bandwidth: #{st.silverman-bandwidth($values)};
       --native-domain-min: -60;
       --native-domain-max: 160;

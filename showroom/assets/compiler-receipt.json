@@ -1,0 +1,183 @@
+{
+  "schema": "graticule-showroom-build-v1",
+  "version": "1.0.1",
+  "compiler": {
+    "name": "Dart Sass",
+    "version": "1.108.2"
+  },
+  "assertions": {
+    "suites": 8,
+    "count": 2435,
+    "scope": "Native Sass unit suites; master aggregate is not double-counted"
+  },
+  "stylesheet": {
+    "path": "styles.css",
+    "bytes": 30437,
+    "sha256": "eb053fd9ebee5199107df0864f44cd5874a2d97d19075bcb386c20672b8486ec"
+  },
+  "profiles": [
+    {
+      "id": "clustered",
+      "samples": [
+        40,
+        44,
+        45,
+        45,
+        46,
+        49,
+        50,
+        51,
+        54,
+        56,
+        58,
+        60
+      ],
+      "domain": [
+        -60,
+        160
+      ],
+      "bandwidth": 3.3819108523,
+      "densitySha256": "b9b47dc2449f716f9b797422d4267ed8d6a7b22e74761a373f999d46e7f450ea",
+      "boxSha256": "60aa7cede879b3f65a47d3539e877572f1dbc382d0f5cb0a36a939cedd00e68b",
+      "medianSha256": "ce160535b74c3097c1665162607f0b7f476c4cae9159f8a81875551bc366c87a",
+      "outlierSha256": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe"
+    },
+    {
+      "id": "two-peaks",
+      "samples": [
+        18,
+        19,
+        20,
+        20,
+        21,
+        22,
+        75,
+        78,
+        80,
+        80,
+        81,
+        84
+      ],
+      "domain": [
+        -60,
+        160
+      ],
+      "bandwidth": 17.1050531082,
+      "densitySha256": "4ddcf3852cbaa72b068a82f9447ad3980c7664e5338090da3a24c02d2db19a31",
+      "boxSha256": "d91e1a46d846ff481fe9e91a1ccbcff0df250f48d6e1b40bc695432aaaca4cd7",
+      "medianSha256": "304792fa7ce63eb21ae965f9b0703e7be18b40dea84757c4dacecbb8af8780f8",
+      "outlierSha256": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe"
+    },
+    {
+      "id": "skewed",
+      "samples": [
+        15,
+        15,
+        16,
+        18,
+        20,
+        22,
+        25,
+        31,
+        40,
+        53,
+        65,
+        78
+      ],
+      "domain": [
+        -60,
+        160
+      ],
+      "bandwidth": 10.5215250921,
+      "densitySha256": "9a7c93f01d5a939babd6d173be0845c3387ada978d17589f509743503b5cfdea",
+      "boxSha256": "8ca23c1eda1937194ed78d6bbdc2730d6ef44c0ba661cbc85f377308fd0303f4",
+      "medianSha256": "65fb15c32eb885bf09e2a4c4a7ddc3d2819f0aad14b0d7b70497b0d5329a0718",
+      "outlierSha256": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe"
+    },
+    {
+      "id": "outlier",
+      "samples": [
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        55
+      ],
+      "domain": [
+        -60,
+        160
+      ],
+      "bandwidth": 5.5320192358,
+      "densitySha256": "e3bf00bbbb04056c714e148d37b89f2b2da8a53503fcdca2df3030a013f122b1",
+      "boxSha256": "84561836bef10f828a282b2cf6a45d79440c13b93da87659b1705307eb4ae870",
+      "medianSha256": "ac455e766e45dc2d9a6ac27baacd1df4795e1ba8309e1717b1b519b730383f9f",
+      "outlierSha256": "36081ee7828d5cd505eb34cbccd697d02f26b42127a2a3bf240e2335307bfcd1"
+    }
+  ],
+  "ohlc": {
+    "rows": [
+      [
+        32,
+        48,
+        25,
+        42
+      ],
+      [
+        43,
+        52,
+        30,
+        38
+      ],
+      [
+        39,
+        61,
+        35,
+        55
+      ],
+      [
+        55,
+        62,
+        48,
+        55
+      ],
+      [
+        58,
+        66,
+        39,
+        44
+      ],
+      [
+        45,
+        75,
+        40,
+        68
+      ],
+      [
+        70,
+        77,
+        56,
+        60
+      ]
+    ],
+    "window": 3,
+    "domain": [
+      0,
+      100
+    ],
+    "paths": {
+      "wick": "5fe577431d17ffb5a58a39466c0eef219c144cf222a7fed75e3e66182c548c57",
+      "up": "80a03d76631f60a79239914f2a3e67ef396e790661f8d3718c2aa945ad3a1ce0",
+      "down": "8b76a489e1ff2a5494304a304aedd0bd29ce2e4d4e4e3cbe0ef5b7e48eaf5ce1",
+      "doji": "cb96dd17383f883e21f56d6b04489e3a5fc20a717efe0dcb25692e51464dab06",
+      "sma": "10370f967ccbb6b591d48ef2db2e48eb2885fb1b7b5fab998db9c7b371ecc08c",
+      "band": "6f6328977404929331ec85a04df38fe0d6ca93f8deac54e9afd04b8e93e03908"
+    }
+  }
+}

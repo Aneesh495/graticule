@@ -24,6 +24,12 @@
     reticleHud: document.getElementById('reticle-hud'),
     galleryGrid: document.getElementById('gallery-grid'),
     telemetryLog: document.getElementById('telemetry-log'),
+    receiptStatus: document.getElementById('build-receipt-status'),
+    buildVersion: document.getElementById('build-version'),
+    buildAssertions: document.getElementById('build-assertions'),
+    buildCompiler: document.getElementById('build-compiler'),
+    manifestCount: document.getElementById('manifest-count'),
+    galleryCount: document.getElementById('gallery-count'),
     btnWireframe: document.getElementById('btn-toggle-wireframe'),
     btnLand: document.getElementById('btn-toggle-land'),
     btnRoutes: document.getElementById('btn-toggle-routes'),
@@ -45,6 +51,9 @@
       const res = await fetch('assets/projections/index.json');
       if (!res.ok) throw new Error('HTTP ' + res.status);
       projectionsManifest = await res.json();
+      const count = projectionsManifest.length + ' Models';
+      if (elements.manifestCount) elements.manifestCount.textContent = count;
+      if (elements.galleryCount) elements.galleryCount.textContent = count;
       renderGallery();
       if (projectionsManifest.length > 0) {
         selectProjection(projectionsManifest[0].id);
@@ -52,6 +61,34 @@
       appendLog(`Loaded manifest with ${projectionsManifest.length} pure-Sass projections`);
     } catch (err) {
       appendLog(`Failed to load manifest: ${err.message}`);
+    }
+  }
+
+  async function loadBuildReceipt() {
+    if (!elements.receiptStatus) return;
+    try {
+      const response = await fetch('assets/compiler-receipt.json');
+      if (!response.ok) throw new Error('receipt unavailable');
+      const receipt = await response.json();
+      if (receipt.schema !== 'graticule-showroom-build-v1' ||
+          !Number.isSafeInteger(receipt.assertions?.count) || receipt.assertions.count <= 0 ||
+          !Number.isSafeInteger(receipt.assertions?.suites) || receipt.assertions.suites <= 0 ||
+          typeof receipt.version !== 'string' || typeof receipt.compiler?.version !== 'string' ||
+          !/^[a-f0-9]{64}$/.test(receipt.stylesheet?.sha256 || '') ||
+          !Array.isArray(receipt.profiles) || !Array.isArray(receipt.ohlc?.rows)) {
+        throw new Error('invalid receipt');
+      }
+      if (elements.buildVersion) elements.buildVersion.textContent = 'v' + receipt.version;
+      if (elements.buildAssertions) elements.buildAssertions.textContent = receipt.assertions.count + ' Sass assertions';
+      if (elements.buildCompiler) elements.buildCompiler.textContent = 'Sass ' + receipt.compiler.version;
+      elements.receiptStatus.textContent = receipt.assertions.suites + ' native suites; ' +
+        receipt.profiles.length + ' density profiles; ' + receipt.ohlc.rows.length +
+        ' synthetic OHLC rows. Stylesheet SHA-256: ' + receipt.stylesheet.sha256.slice(0, 12) +
+        '… (full digest in JSON). Generated at build, not rerun in the browser.';
+      appendLog('Loaded compile-time evidence receipt');
+    } catch (_) {
+      elements.receiptStatus.textContent = 'Build receipt unavailable. No assertion count is claimed.';
+      appendLog('Compiler receipt could not be loaded');
     }
   }
 
@@ -213,5 +250,6 @@
       if (summary.startsWith('"') && summary.endsWith('"')) label.textContent = summary.slice(1, -1);
     });
     loadManifest();
+    loadBuildReceipt();
   });
 })();

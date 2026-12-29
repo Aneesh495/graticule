@@ -334,3 +334,37 @@ test('showroom synthetic OHLC bodies, wicks and completed rolling bands are nati
   assert.doesNotMatch(html,/Financial Telemetry|OHLC \+ 20 SMA/);
   assert.match(html,/synthetic dimensionless/i);
 });
+
+test('showroom build receipt is derived from actual compiled assertions and native chart bytes',()=>{
+  const crypto=require('node:crypto'), sass=require('sass');
+  const receiptPath=path.join(root,'showroom/assets/compiler-receipt.json');
+  assert.ok(fs.existsSync(receiptPath),'native compiler receipt present');
+  const receipt=JSON.parse(fs.readFileSync(receiptPath,'utf8'));
+  const css=fs.readFileSync(path.join(root,'showroom/styles.css'));
+  const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+  const master=sass.compile(path.join(root,'test/test_runner.scss'),{sourceMap:false}).css;
+  const counts=[...master.matchAll(/--total-asserts:\s*(\d+);/g)].map(m=>Number(m[1]));
+  assert.equal(receipt.schema,'graticule-showroom-build-v1');
+  assert.equal(receipt.stylesheet.sha256,sha(css));
+  assert.equal(receipt.compiler.version,sass.info.split('\t')[1]);
+  assert.equal(receipt.assertions.suites,counts.length);
+  assert.equal(receipt.assertions.count,counts.reduce((a,b)=>a+b,0));
+  assert.equal(receipt.profiles.length,4);
+  const html=fs.readFileSync(path.join(root,'showroom/index.html'),'utf8');
+  const expanded=sass.compile(path.join(root,'showroom/showroom.scss'),{sourceMap:false}).css;
+  for(const profile of receipt.profiles){
+    assert.equal(profile.samples.length,12);
+    assert.ok(html.includes(`data-samples="${profile.samples.join(', ')}"`));
+    assert.deepEqual(profile.domain,[-60,160]);
+    const rule=expanded.match(new RegExp('^\\.density-profile--'+profile.id+'\\s*\\{([^}]+)\\}','m'))[1];
+    const nativePath=rule.match(/--native-path:\s*([^;]+);/)[1].trim();
+    assert.equal(profile.densitySha256,sha(nativePath));
+  }
+  assert.equal(receipt.ohlc.rows.length,7);
+  assert.equal(receipt.ohlc.window,3);
+  assert.deepEqual(receipt.ohlc.domain,[0,100]);
+  assert.ok(receipt.ohlc.rows.every(row=>html.includes(`data-ohlc="${row.join(',')}"`)));
+  const checked=spawnSync(process.execPath,['scripts/generate_showroom_receipt.js','--check'],{cwd:root,encoding:'utf8'});
+  assert.equal(checked.status,0,checked.stderr);
+  assert.doesNotMatch(html,/\[00:00:00\.012\]|20 projection models mounted/);
+});

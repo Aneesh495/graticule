@@ -38,6 +38,7 @@ $window: 3;
   $down: "";
   $doji: "";
   $closes: ();
+  $rows: "";
   @for $i from 1 through list.length($candles) {
     $candle: list.nth($candles, $i);
     $x: 30 + 40 * ($i - 1);
@@ -52,6 +53,9 @@ $window: 3;
       $down: append-path($down, $body);
     }
     $closes: list.append($closes, map.get($candle, "close"));
+    $row: "#{map.get($candle, 'open')},#{map.get($candle, 'high')},#{map.get($candle, 'low')},#{map.get($candle, 'close')}";
+    @if $rows == "" { $rows: $row; }
+    @else { $rows: "#{$rows}|#{$row}"; }
   }
 
   $bands: ch.calculate-bollinger-bands($closes, $window, 2);
@@ -81,6 +85,10 @@ $window: 3;
     --native-sma: #{$sma-path};
     --native-band: #{$band-path};
     --native-window: #{$window};
+    --native-count: #{list.length($candles)};
+    --native-domain-min: 0;
+    --native-domain-max: 100;
+    --native-rows: "#{$rows}";
     .candle-wick { d: path("#{$wick}"); }
     .candle-up { d: path("#{$up}"); }
     .candle-down { d: path("#{$down}"); }

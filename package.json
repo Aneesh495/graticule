@@ -9,7 +9,7 @@
   "scripts": {
     "build": "sass scss/graticule.scss dist/graticule.css --style=expanded --no-source-map",
     "build:min": "sass scss/graticule.scss dist/graticule.min.css --style=compressed --no-source-map",
-    "build:showroom": "sass showroom/showroom.scss showroom/styles.css --style=compressed --no-source-map",
+    "build:showroom": "sass showroom/showroom.scss showroom/styles.css --style=compressed --no-source-map && node scripts/generate_showroom_receipt.js",
     "build:all": "npm run build && npm run build:min && npm run build:showroom",
     "serve": "node bin/graticule serve",
     "lint:dashes": "python3 scripts/lint_no_em_dashes.py",

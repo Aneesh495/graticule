@@ -35,6 +35,12 @@ test('keyboard users can reach and select projections in the showroom', { timeou
   t.after(() => browser.close());
   const page = await browser.newPage();
   await page.goto('http://127.0.0.1:' + port);
+  const receipt = require('../../showroom/assets/compiler-receipt.json');
+  await page.locator('#build-receipt-status').filter({hasText:'Generated at build'}).waitFor();
+  assert.equal(await page.locator('#build-assertions').textContent(), receipt.assertions.count+' Sass assertions');
+  assert.equal(await page.locator('#build-version').textContent(), 'v'+receipt.version);
+  assert.ok((await page.locator('#build-receipt-status').textContent()).includes(receipt.stylesheet.sha256.slice(0,12)));
+  assert.equal(await page.locator('#build-compiler').textContent(),'Sass '+receipt.compiler.version);
   const cards = page.locator('.proj-card');
   await cards.first().waitFor();
   assert.ok(await cards.count() > 1);
@@ -113,4 +119,10 @@ test('keyboard users can reach and select projections in the showroom', { timeou
   assert.equal(await page.locator('#hero-canvas svg').count(), 0);
   await first.click();
   await page.locator('#hero-canvas svg').waitFor();
+
+  // Missing build evidence must never leave a stale green assertion count.
+  await page.route('**/assets/compiler-receipt.json', route=>route.fulfill({status:404,body:'Missing'}));
+  await page.reload();
+  await page.locator('#build-receipt-status').filter({hasText:'No assertion count is claimed'}).waitFor();
+  assert.equal(await page.locator('#build-assertions').textContent(),'Not loaded');
 });
