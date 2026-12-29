@@ -35,6 +35,14 @@ $jenks: st.jenks-breaks($cluster-data, 2);
 @include assert-equal("Jenks split break", list.nth($jenks, 2), 3, 0.0001);
 @include assert-equal("Jenks max break", list.nth($jenks, 3), 102, 0.0001);
 
+// One class and large finite costs are valid classification requests.
+$one: st.jenks-breaks((7, 2, 4, 10), 1);
+@include assert-true("Jenks one-class extent", list.length($one) == 2 and list.nth($one, 1) == 2 and list.nth($one, 2) == 10);
+$large: st.jenks-breaks((0, 1000000000, 2000000000, 10000000000, 11000000000, 12000000000), 2);
+@include assert-true("Jenks large finite objective", list.length($large) == 3 and list.nth($large, 1) == 0 and list.nth($large, 2) == 2000000000 and list.nth($large, 3) == 12000000000);
+$translated: st.jenks-breaks((1000000000000, 1000000000001, 1000000000002, 1000000000100, 1000000000101, 1000000000102), 2);
+@include assert-true("Jenks shifted clusters preserve partition", list.length($translated) == 3 and list.nth($translated, 1) == 1000000000000 and list.nth($translated, 2) == 1000000000002 and list.nth($translated, 3) == 1000000000102);
+
 // 2. Quantiles and Medians
 $even-data: (10, 20, 30, 40);
 @include assert-equal("Median of even array", st.median($even-data), 25, 0.0001);

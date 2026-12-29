@@ -65,8 +65,17 @@
   $sorted: sort-scalars($data);
   $n: list.length($sorted);
 
+  @if not math.is-unitless($k) or math.floor($k) != $k or $k < 1 {
+    @error "Jenks class count must be a positive integer";
+  }
   @if $n <= $k {
     @return $sorted;
+  }
+  @if $k == 1 {
+    $first: list.nth($sorted, 1);
+    $last: list.nth($sorted, $n);
+    @if $first == $last { @return ($first,); }
+    @return ($first, $last);
   }
 
   // Precompute sum and sum of squares for O(1) interval variance queries
@@ -76,9 +85,12 @@
 
   $running-sum: 0;
   $running-sq: 0;
+  // Translate before accumulating: within-class variance is invariant
+  // under a common offset, but raw squared sums can lose the differences.
+  $origin: list.nth($sorted, 1);
 
   @for $i from 1 through $n {
-    $val: list.nth($sorted, $i);
+    $val: list.nth($sorted, $i) - $origin;
     $running-sum: $running-sum + $val;
     $running-sq: $running-sq + ($val * $val);
     $cum-sum: list.append($cum-sum, $running-sum);
@@ -94,7 +106,7 @@
   @for $i from 1 through $n {
     $s: list.nth($cum-sum, $i + 1);
     $sq: list.nth($cum-sq, $i + 1);
-    $var: $sq - math.div($s * $s, $i);
+    $var: math.max(0, $sq - math.div($s * $s, $i));
     $dp: map.set($dp, "#{$i}-1", $var);
     $split: map.set($split, "#{$i}-1", 1);
   }
@@ -102,7 +114,7 @@
   // Iterate classes from 2 to k
   @for $c from 2 through $k {
     @for $i from $c through $n {
-      $min-var: 999999999999999;
+      $min-var: null;
       $best-split: $c - 1;
 
       @for $j from ($c - 1) to $i {
@@ -112,10 +124,10 @@
         $seg-count: $i - $j;
         $seg-sum: list.nth($cum-sum, $i + 1) - list.nth($cum-sum, $j + 1);
         $seg-sq: list.nth($cum-sq, $i + 1) - list.nth($cum-sq, $j + 1);
-        $seg-var: $seg-sq - math.div($seg-sum * $seg-sum, $seg-count);
+        $seg-var: math.max(0, $seg-sq - math.div($seg-sum * $seg-sum, $seg-count));
 
         $total-var: $prev-var + $seg-var;
-        @if $total-var < $min-var {
+        @if $min-var == null or $total-var < $min-var {
           $min-var: $total-var;
           $best-split: $j;
         }
