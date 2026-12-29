@@ -468,12 +468,20 @@ body {
 
   #density-clustered:checked ~ .density-results .density-profile--clustered,
   #density-two-peaks:checked ~ .density-results .density-profile--two-peaks,
-  #density-skewed:checked ~ .density-results .density-profile--skewed {
+  #density-skewed:checked ~ .density-results .density-profile--skewed,
+  #density-outlier:checked ~ .density-results .density-profile--outlier {
     display: block;
   }
 
   figcaption {
     margin-top: 4px;
+  }
+
+  .native-summary {
+    display: block;
+    color: var(--text-dim);
+    margin-top: 6px;
+    font-variant-numeric: tabular-nums;
   }
 
   .density-note {

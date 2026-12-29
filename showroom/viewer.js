@@ -204,6 +204,14 @@
       const geometry = getComputedStyle(path).getPropertyValue('--native-path').trim();
       if (geometry.startsWith('M ')) path.setAttribute('d', geometry);
     });
+    document.querySelectorAll('[data-native-geometry]').forEach(path => {
+      const geometry = getComputedStyle(path).getPropertyValue('--native-' + path.dataset.nativeGeometry).trim();
+      if (geometry.startsWith('M ')) path.setAttribute('d', geometry);
+    });
+    document.querySelectorAll('[data-native-summary]').forEach(label => {
+      const summary = getComputedStyle(label).getPropertyValue('--native-summary').trim();
+      if (summary.startsWith('"') && summary.endsWith('"')) label.textContent = summary.slice(1, -1);
+    });
     loadManifest();
   });
 })();
