@@ -198,6 +198,12 @@
   // Initialize on DOM load
   document.addEventListener('DOMContentLoaded', () => {
     bindEventHandlers();
+    // SVG path attributes provide a fallback for engines without CSS d.
+    // The complete path is compiled by Sass; no browser-side geometry math.
+    document.querySelectorAll('[data-native-density]').forEach(path => {
+      const geometry = getComputedStyle(path).getPropertyValue('--native-path').trim();
+      if (geometry.startsWith('M ')) path.setAttribute('d', geometry);
+    });
     loadManifest();
   });
 })();
