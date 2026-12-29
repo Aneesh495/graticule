@@ -4,6 +4,7 @@
 
 @use "../scss/graticule" as *;
 @use "distribution" as density;
+@use "synthetic_candles" as candles;
 
 :root {
   --bg-deep: #050811;
@@ -489,3 +490,20 @@ body {
   }
 }
 @include density.profiles;
+
+
+// Compact, expandable source observations remain readable at narrow widths.
+.synthetic-candles {
+  .chart-source {
+    margin-top: 6px;
+    color: var(--text-dim);
+    font-size: 11px;
+    line-height: 1.45;
+    summary { cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { text-align: right; padding: 2px 4px; border-bottom: 1px solid var(--border-dim); }
+    th:first-child, td:first-child { text-align: left; }
+  }
+  .chart-note { color: var(--text-dim); font-size: 11px; line-height: 1.45; margin-top: 6px; }
+}
+@include candles.chart;

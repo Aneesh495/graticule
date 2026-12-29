@@ -90,6 +90,21 @@ test('keyboard users can reach and select projections in the showroom', { timeou
   await page.keyboard.press('ArrowLeft');
   assert.ok(await skewed.isVisible());
 
+  const candles = page.locator('.synthetic-candles');
+  for (const type of ['wick','up','down','doji','sma','band']) {
+    const path = candles.locator('[data-native-geometry="'+type+'"]');
+    assert.ok((await path.getAttribute('d')).startsWith('M '), type + ' native path installed');
+    assert.ok(await path.evaluate(el=>el.getTotalLength())>0, type + ' visibly nonempty');
+  }
+  const detail = candles.locator('details');
+  assert.equal(await detail.getAttribute('open'), null);
+  await detail.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  assert.ok(await detail.evaluate(el=>el.open));
+  assert.equal(await detail.locator('tbody tr').count(), 7);
+  await page.keyboard.press('Enter');
+  assert.equal(await detail.getAttribute('open'), null);
+
   const secondImage = await second.locator('img').getAttribute('src');
   await page.route(url => url.pathname.endsWith(secondImage.replace(/^\.\//, '')), route =>
     route.fulfill({ status: 404, body: 'Resource not found' }));
