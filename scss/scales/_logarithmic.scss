@@ -19,6 +19,10 @@
     @error "Logarithmic scale domain must be strictly positive: (#{$d-min}, #{$d-max})";
   }
 
+  @if $base <= 0 or $base == 1 {
+    @error "Logarithmic scale base must be positive and not equal to one: #{$base}";
+  }
+
   $ln-base: m.ln($base);
   $log-min: math.div(m.ln($d-min), $ln-base);
   $log-max: math.div(m.ln($d-max), $ln-base);
