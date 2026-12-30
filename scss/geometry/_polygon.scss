@@ -17,6 +17,8 @@
     @return 0;
   }
 
+  $origin: list.nth($points, 1);
+  $ox: map.get($origin, "x"); $oy: map.get($origin, "y");
   $sum: 0;
   @for $i from 1 through $n {
     $j: $i + 1;
@@ -26,8 +28,8 @@
     $p1: list.nth($points, $i);
     $p2: list.nth($points, $j);
 
-    $x1: map.get($p1, "x"); $y1: map.get($p1, "y");
-    $x2: map.get($p2, "x"); $y2: map.get($p2, "y");
+    $x1: map.get($p1, "x") - $ox; $y1: map.get($p1, "y") - $oy;
+    $x2: map.get($p2, "x") - $ox; $y2: map.get($p2, "y") - $oy;
 
     $sum: $sum + (($x1 * $y2) - ($x2 * $y1));
   }
@@ -71,6 +73,9 @@
     @return m.vec2(math.div($sum-x, $n), math.div($sum-y, $n));
   }
 
+  // Work in local coordinates to avoid catastrophic cancellation.
+  $origin: list.nth($points, 1);
+  $ox: map.get($origin, "x"); $oy: map.get($origin, "y");
   $factor: math.div(1, 6 * $signed-a);
   $cx: 0;
   $cy: 0;
@@ -83,15 +88,15 @@
     $p1: list.nth($points, $i);
     $p2: list.nth($points, $j);
 
-    $x1: map.get($p1, "x"); $y1: map.get($p1, "y");
-    $x2: map.get($p2, "x"); $y2: map.get($p2, "y");
+    $x1: map.get($p1, "x") - $ox; $y1: map.get($p1, "y") - $oy;
+    $x2: map.get($p2, "x") - $ox; $y2: map.get($p2, "y") - $oy;
 
     $cross: ($x1 * $y2) - ($x2 * $y1);
     $cx: $cx + (($x1 + $x2) * $cross);
     $cy: $cy + (($y1 + $y2) * $cross);
   }
 
-  @return m.vec2($cx * $factor, $cy * $factor);
+  @return m.vec2($ox + $cx * $factor, $oy + $cy * $factor);
 }
 
 /// Checks whether the polygon vertices follow clockwise winding order.
@@ -151,6 +156,14 @@
 
     $x1: map.get($p1, "x"); $y1: map.get($p1, "y");
     $x2: map.get($p2, "x"); $y2: map.get($p2, "y");
+
+    // Ray casting alone assigns some edges to the interior. Explicitly
+    // reject boundary points before the half-open crossing test.
+    $cross: ($x2 - $x1) * ($py - $y1) - ($y2 - $y1) * ($px - $x1);
+    @if $cross == 0 and $px >= math.min($x1, $x2) and $px <= math.max($x1, $x2) and
+        $py >= math.min($y1, $y2) and $py <= math.max($y1, $y2) {
+      @return false;
+    }
 
     // Check if point y is between edge endpoints
     $cond1: ($y1 > $py) != ($y2 > $py);
