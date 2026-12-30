@@ -155,6 +155,38 @@ $point-bbox: g.polygon-bbox($singleton);
 @include assert-true("Empty winding reversal is a no-op", list.length(g.polygon-reverse(())) == 0);
 @include assert-true("Empty polygon has no interior", not g.point-in-polygon(m.vec2(3, 5), ()));
 
+
+ // Strict interior excludes every side and vertex, irrespective of winding.
+@each $poly in ($square, g.polygon-reverse($square)) {
+  @each $p in (m.vec2(0, 5), m.vec2(10, 5), m.vec2(5, 0), m.vec2(5, 10),
+    m.vec2(0, 0), m.vec2(10, 0), m.vec2(10, 10), m.vec2(0, 10)) {
+    @include assert-true("Polygon boundary is not strict interior", not g.point-in-polygon($p, $poly));
+  }
+  @include assert-true("Near-boundary interior remains inside", g.point-in-polygon(m.vec2(0.0001, 5), $poly));
+}
+$diamond: (m.vec2(0, 5), m.vec2(5, 0), m.vec2(10, 5), m.vec2(5, 10));
+@include assert-true("Sloped boundary is excluded", not g.point-in-polygon(m.vec2(2, 3), $diamond));
+@include assert-true("Sloped boundary adjacent interior remains inside", g.point-in-polygon(m.vec2(2, 3.001), $diamond));
+$closed-square: list.append($square, list.nth($square, 1));
+@include assert-true("Repeated closing vertex preserves interior", g.point-in-polygon(m.vec2(5, 5), $closed-square));
+@include assert-true("Repeated closing vertex remains on boundary", not g.point-in-polygon(m.vec2(0, 0), $closed-square));
+
+// Translation must not change area/winding, nor destroy the centroid offset.
+$shifted: (m.vec2(1000000000, -1000000000), m.vec2(1000000010, -1000000000),
+  m.vec2(1000000010, -999999990), m.vec2(1000000000, -999999990));
+@include assert-equal("Translated square retains exact area", g.polygon-signed-area($shifted), 100, 0);
+@include assert-equal("Translated reversed square retains signed area", g.polygon-signed-area(g.polygon-reverse($shifted)), -100, 0);
+@each $poly in ($shifted, g.polygon-reverse($shifted)) {
+  $center: g.polygon-centroid($poly);
+  @include assert-equal("Translated centroid x offset", map.get($center, "x") - 1000000000, 5, 0.0001);
+  @include assert-equal("Translated centroid y offset", map.get($center, "y") + 1000000000, 5, 0.0001);
+}
+$triangle-shifted: (m.vec2(1000000000, -1000000000), m.vec2(1000000006, -1000000000), m.vec2(1000000000, -999999991));
+@include assert-equal("Translated asymmetric triangle area", g.polygon-area($triangle-shifted), 27, 0);
+$triangle-center: g.polygon-centroid($triangle-shifted);
+@include assert-equal("Translated triangle centroid x", map.get($triangle-center, "x") - 1000000000, 2, 0.0001);
+@include assert-equal("Translated triangle centroid y", map.get($triangle-center, "y") + 1000000000, 3, 0.0001);
+
 .geometry-tests-passed {
   --status: "pass";
   --total-asserts: #{$assertion-count};
