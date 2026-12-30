@@ -33,3 +33,31 @@ test('logarithmic scales reject degenerate bases before producing coordinates', 
   const value = Number(valid.match(/--x:\s*([0-9.]+);/)[1]);
   assert.ok(Math.abs(value - 0.5) < 1e-8);
 });
+
+
+test('native roots retain relative accuracy across extreme finite scales', () => {
+  const rows = [
+    ['sqrt', '0.00000001', '0.0001'],
+    ['sqrt', '0.000000001', '0.00003162277660168379'],
+    ['sqrt', '1000000000000', '1000000'],
+    ['sqrt', '1e20', '1e10'],
+    ['sqrt', '1e30', '1e15'],
+    ['cbrt', '0.000000001', '0.001'],
+    ['cbrt', '0.000001', '0.01'],
+    ['cbrt', '1e15', '1e5'],
+    ['cbrt', '1e24', '1e8'],
+    ['cbrt', '-1e24', '-1e8'],
+  ];
+  for (const [fn, input, expected] of rows) {
+    const css = sass.compileString(
+      `@use "sass:math"; @use "scss/math" as m;
+        .sample { --relative: #{math.div(m.${fn}(${input}), ${expected})}; }`,
+      { loadPaths: [root] },
+    ).css;
+    const match = css.match(/--relative:\s*([^;]+);/);
+    assert.ok(match, `${fn}(${input}) did not emit a ratio`);
+    const actual = Number(match[1]);
+    assert.ok(Number.isFinite(actual) && Math.abs(actual - 1) < 1e-6,
+      `${fn}(${input}) relative ratio ${actual}`);
+  }
+});
