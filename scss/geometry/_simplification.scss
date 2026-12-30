@@ -40,7 +40,9 @@
   $x1: map.get($p1, "x"); $y1: map.get($p1, "y");
   $x2: map.get($p2, "x"); $y2: map.get($p2, "y");
 
-  $area: 0.5 * m.abs(($x0 * ($y1 - $y2)) + ($x1 * ($y2 - $y0)) + ($x2 * ($y0 - $y1)));
+  // Translate to the first vertex before multiplying. The local cross
+  // product avoids cancellation when small features have large origins.
+  $area: 0.5 * m.abs(($x1 - $x0) * ($y2 - $y0) - ($y1 - $y0) * ($x2 - $x0));
   @return $area;
 }
 
