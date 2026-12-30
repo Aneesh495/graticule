@@ -7,7 +7,7 @@
   },
   "assertions": {
     "suites": 8,
-    "count": 2438,
+    "count": 2469,
     "scope": "Native Sass unit suites; master aggregate is not double-counted"
   },
   "stylesheet": {
