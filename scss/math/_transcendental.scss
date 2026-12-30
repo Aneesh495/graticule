@@ -29,12 +29,29 @@
   }
   @for $i from 1 through 24 {
     $next: 0.5 * ($guess + math.div($v, $guess));
-    @if a.approx-equal($next, $guess, c.$EPSILON) {
+    @if a.approx-equal($next, $guess, c.$EPSILON) and
+        a.abs(math.div($next * $next, $v) - 1) <= 0.00000001 {
       @return $next;
     }
     $guess: $next;
   }
-  @return $guess;
+  // Recover relative convergence by reducing the radicand by powers of
+  // four; keep the ordinary converged path and its rounding unchanged.
+  $reduced: $v;
+  $scale: 1;
+  @while $reduced > 4 {
+    $reduced: math.div($reduced, 4);
+    $scale: $scale * 2;
+  }
+  @while $reduced < 1 {
+    $reduced: $reduced * 4;
+    $scale: math.div($scale, 2);
+  }
+  $guess: 1;
+  @for $i from 1 through 12 {
+    $guess: 0.5 * ($guess + math.div($reduced, $guess));
+  }
+  @return $guess * $scale;
 }
 
 /// Computes the cube root of a real number.
@@ -53,7 +70,8 @@
   @if $guess == 0 { $guess: 0.1; }
   @for $i from 1 through 24 {
     $next: math.div(1, 3) * (2 * $guess + math.div($pos-v, $guess * $guess));
-    @if a.approx-equal($next, $guess, c.$EPSILON) {
+    @if a.approx-equal($next, $guess, c.$EPSILON) and
+        a.abs(math.div($next * $next * $next, $pos-v) - 1) <= 0.00000001 {
       @if $is-neg {
         @return -$next;
       }
@@ -61,10 +79,26 @@
     }
     $guess: $next;
   }
-  @if $is-neg {
-    @return -$guess;
+  // The initial estimate can be far outside the convergence region.
+  // Reduce by powers of eight, then restore the exact binary scale.
+  $reduced: $pos-v;
+  $scale: 1;
+  @while $reduced > 8 {
+    $reduced: math.div($reduced, 8);
+    $scale: $scale * 2;
   }
-  @return $guess;
+  @while $reduced < 1 {
+    $reduced: $reduced * 8;
+    $scale: math.div($scale, 2);
+  }
+  $guess: 1;
+  @for $i from 1 through 16 {
+    $guess: math.div(1, 3) * (2 * $guess + math.div($reduced, $guess * $guess));
+  }
+  @if $is-neg {
+    @return -$guess * $scale;
+  }
+  @return $guess * $scale;
 }
 
 /// Computes the Euclidean norm (hypotenuse) sqrt(x^2 + y^2) with scaling to prevent overflow.
