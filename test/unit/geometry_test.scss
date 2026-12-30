@@ -90,6 +90,14 @@ $large-simplified: g.visvalingam-simplify($large-triangle, 3000000000000);
 @include assert-equal("Visvalingam removes a large triangle below threshold", list.length($large-simplified), 2, 0);
 @include assert-equal("Visvalingam preserves a triangle at its exact threshold", list.length(g.visvalingam-simplify($large-triangle, 2000000000000)), 3, 0);
 
+// Translation must not alter effective area or the retained polyline.
+@each $offset in (0, 10000000000000000, -10000000000000000) {
+  $triangle: (m.vec2($offset, $offset), m.vec2($offset + 2, $offset), m.vec2($offset, $offset + 6));
+  @include assert-equal("Translated effective area is six", g.triangle-area(list.nth($triangle, 1), list.nth($triangle, 2), list.nth($triangle, 3)), 6, 0);
+  @include assert-equal("Translated simplification removes area below seven", list.length(g.visvalingam-simplify($triangle, 7)), 2, 0);
+  @include assert-equal("Translated simplification retains exact threshold", list.length(g.visvalingam-simplify($triangle, 6)), 3, 0);
+}
+
 // 3. Polygon Topology (Shoelace area, centroid, winding)
 $square: (
   m.vec2(0, 0),
