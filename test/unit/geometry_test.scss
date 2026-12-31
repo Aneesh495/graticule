@@ -136,6 +136,24 @@ $hull: g.convex-hull-2d($cloud);
 $clipped: g.clip-polygon-bbox($square, 2, 2, 8, 8);
 @include assert-equal("Clipped polygon area", g.polygon-area($clipped), 36, 0.0001);
 
+
+ // A common translation does not change the intersection parameter or area.
+@each $origin in (0, 10000000000, -10000000000, 1000000000000, -1000000000000) {
+  $subject: (m.vec2($origin, $origin), m.vec2($origin + 10, $origin),
+    m.vec2($origin + 10, $origin + 10), m.vec2($origin, $origin + 10));
+  $box: g.clip-polygon-bbox($subject, $origin + 2, $origin + 2, $origin + 8, $origin + 8);
+  @include assert-equal("Translated clip vertex count", list.length($box), 4, 0);
+  @include assert-equal("Translated clip area", g.polygon-area($box), 36, 0);
+  $bounds: g.polygon-bbox($box);
+  @include assert-equal("Translated clip minimum x", map.get($bounds, "min-x") - $origin, 2, 0);
+  @include assert-equal("Translated clip maximum y", map.get($bounds, "max-y") - $origin, 8, 0);
+  // Sloped clip line intersects a horizontal segment at a literal rational point.
+  $p: g.edge-intersection(m.vec2($origin, $origin + 3), m.vec2($origin + 8, $origin + 3),
+    m.vec2($origin + 2, $origin), m.vec2($origin + 6, $origin + 6));
+  @include assert-equal("Translated sloped intersection x", map.get($p, "x") - $origin, 4, 0);
+  @include assert-equal("Translated sloped intersection y", map.get($p, "y") - $origin, 3, 0);
+}
+
 // 6. Tissot Indicatrix
 $tissot: g.tissot-indices(1, 1, m.$HALF_PI);
 @include assert-equal("Conformal Tissot area scale", map.get($tissot, "area-scale"), 1, 0.0001);
